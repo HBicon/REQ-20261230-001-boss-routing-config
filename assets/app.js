@@ -3,11 +3,19 @@
 
   const platformOptions = ['闪回买家', '独立回收商', '荣耀竞价平台'];
   const clerkLevelOptions = ['A级', 'B级', 'C级'];
+  const priceChannelConfigOptions = [
+    { id: '5', name: '小米零售通保价（普通机型）', type: '三方', acquisitionForm: '下单时自动执行', priority: '1', enabled: true },
+    { id: '35', name: '闪回直营保价配置', type: '闪回', acquisitionForm: '下单时自动执行', priority: '1', enabled: false },
+    { id: '26', name: '闪回月度一口价配置', type: '闪回', acquisitionForm: '下单时自动执行', priority: '1', enabled: true },
+    { id: '32', name: '闪回日常一口价配置', type: '闪回', acquisitionForm: '下单时自动执行', priority: '1', enabled: true },
+    { id: '34', name: '荣耀一口价前置配置', type: '荣耀', acquisitionForm: '下单时自动执行', priority: '1', enabled: false },
+    { id: '31', name: '荣耀新品一口价配置', type: '荣耀', acquisitionForm: '截标后展示获取入口', priority: '20000', enabled: true }
+  ];
 
   const platformConfigs = [
     {
       id: 'config-001',
-      groupId: 'YJ-20261230-001',
+      groupId: '5',
       platforms: ['闪回买家', '独立回收商'],
       enabled: true,
       operator: '陈敏',
@@ -20,7 +28,7 @@
     },
     {
       id: 'config-002',
-      groupId: 'YJ-20261230-002',
+      groupId: '26',
       platforms: ['独立回收商', '荣耀竞价平台'],
       enabled: true,
       operator: '林浩',
@@ -33,7 +41,7 @@
     },
     {
       id: 'config-003',
-      groupId: 'YJ-20261230-003',
+      groupId: '31',
       platforms: ['荣耀竞价平台'],
       enabled: false,
       operator: '周宁',
@@ -139,6 +147,23 @@
         </label>
       `;
     }).join('');
+  }
+
+  function findPriceChannelConfig(id) {
+    return priceChannelConfigOptions.find((config) => config.id === String(id || '')) || null;
+  }
+
+  function buildPriceChannelConfigOptions(selectedId) {
+    return priceChannelConfigOptions.map((config) => {
+      const suffix = [config.type, config.acquisitionForm, config.enabled ? '启用' : '停用'].join(' · ');
+      return `<option value="${escapeHtml(config.id)}"${config.id === String(selectedId || '') ? ' selected' : ''}>${escapeHtml(config.id)} · ${escapeHtml(config.name)}（${escapeHtml(suffix)}）</option>`;
+    }).join('');
+  }
+
+  function priceChannelSourceText(id) {
+    const source = findPriceChannelConfig(id);
+    if (!source) return '选项取自「竞价平台保价渠道配置」菜单的配置ID，当前为脱敏示例数据。';
+    return `来源：竞价平台保价渠道配置 · ${source.name} · 优先级 ${source.priority} · ${source.enabled ? '启用' : '停用'}`;
   }
 
   function iconSvg(name) {
@@ -288,10 +313,14 @@
 
     elements.tableBody.innerHTML = rows.map((config) => {
       const modelCount = distinctModelCount(config.items);
+      const priceConfig = findPriceChannelConfig(config.groupId);
+      const groupTitle = priceConfig
+        ? `竞价平台保价渠道配置：${priceConfig.id} · ${priceConfig.name}`
+        : '待选择竞价平台保价渠道配置';
       return `
         <tr data-config-id="${escapeHtml(config.id)}">
           <td>
-            <span class="group-id-cell"><span class="group-id-tag">${escapeHtml(config.groupId)}</span></span>
+            <span class="group-id-cell"><span class="group-id-tag" title="${escapeHtml(groupTitle)}">${escapeHtml(config.groupId)}</span></span>
           </td>
           <td>
             ${renderPlatformTags(config.platforms)}
@@ -385,7 +414,7 @@
     rememberFocus();
     state.editModal = {
       configId: config.id,
-      groupId: config.groupId,
+      groupId: findPriceChannelConfig(config.groupId) ? String(config.groupId) : '',
       platforms: normalizePlatformSelection(config.platforms),
       enabled: config.enabled,
       items: config.items.map((item) => ({ ...item })),
@@ -520,8 +549,8 @@
   function saveEditModal() {
     if (!state.editModal) return;
     const groupId = String(state.editModal.groupId || '').trim();
-    if (!groupId) {
-      state.editModal.validationError = '请填写一口价配置组ID。';
+    if (!findPriceChannelConfig(groupId)) {
+      state.editModal.validationError = '请选择一口价配置组ID。';
       renderOverlay();
       focusFirstModalControl('#edit-group-id');
       return;
@@ -556,6 +585,17 @@
     if (count) count.textContent = `已选 ${platforms.length} 个`;
     if (summaryValue) summaryValue.textContent = `${platforms.length} 个平台`;
     if (summaryNames) summaryNames.textContent = platforms.length > 0 ? platforms.join('、') : '未选择平台';
+  }
+
+  function updateEditGroupSource() {
+    if (!state.editModal) return;
+    const source = findPriceChannelConfig(state.editModal.groupId);
+    const help = document.getElementById('edit-group-id-source');
+    const summaryId = document.getElementById('edit-summary-group-id');
+    const summaryName = document.getElementById('edit-summary-group-name');
+    if (help) help.textContent = priceChannelSourceText(state.editModal.groupId);
+    if (summaryId) summaryId.textContent = source ? source.id : '待选择';
+    if (summaryName) summaryName.textContent = source ? `${source.name} · ${source.type}` : '竞价平台保价渠道配置';
   }
 
   function buildEditItemsMarkup() {
@@ -640,6 +680,7 @@
     if (!config) return '';
     const modelCount = distinctModelCount(state.editModal.items);
     const platforms = normalizePlatformSelection(state.editModal.platforms);
+    const priceConfig = findPriceChannelConfig(state.editModal.groupId);
     return `
       <div class="modal-backdrop" data-action="modal-backdrop">
         <section class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
@@ -660,7 +701,8 @@
               </div>
               <div>
                 <span class="edit-summary-label">一口价配置组ID</span>
-                <strong>${escapeHtml(state.editModal.groupId || '未配置')}</strong>
+                <strong id="edit-summary-group-id">${escapeHtml(priceConfig ? priceConfig.id : '待选择')}</strong>
+                <small id="edit-summary-group-name">${escapeHtml(priceConfig ? `${priceConfig.name} · ${priceConfig.type}` : '竞价平台保价渠道配置')}</small>
               </div>
               <div>
                 <span class="edit-summary-label">分流机型数量</span>
@@ -672,15 +714,14 @@
               <div class="edit-form-grid">
                 <div class="edit-field edit-field--full">
                   <label for="edit-group-id">一口价配置组ID <span class="required-mark">*</span></label>
-                  <input
-                    id="edit-group-id"
-                    name="groupId"
-                    type="text"
-                    value="${escapeHtml(state.editModal.groupId || '')}"
-                    placeholder="请输入一口价配置组ID"
-                    autocomplete="off"
-                  />
-                  <p class="field-help">该分流配置关联的一口价配置组标识。</p>
+                  <div class="select-wrap">
+                    <select id="edit-group-id" name="groupId" aria-describedby="edit-group-id-source">
+                      <option value="">请选择竞价平台保价渠道配置</option>
+                      ${buildPriceChannelConfigOptions(state.editModal.groupId)}
+                    </select>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+                  </div>
+                  <p class="field-help" id="edit-group-id-source">${escapeHtml(priceChannelSourceText(state.editModal.groupId))}</p>
                 </div>
                 <div class="edit-field edit-field--full">
                   <div class="platform-selection-head">
@@ -1063,7 +1104,7 @@
       state.configSequence += 1;
       config = {
         id: `config-${String(state.configSequence).padStart(3, '0')}`,
-        groupId: '待配置',
+        groupId: '待选择',
         platforms,
         enabled: false,
         operator: '运营管理员',
@@ -1240,16 +1281,23 @@
   });
 
   document.addEventListener('input', (event) => {
-    if (event.target.id === 'edit-group-id' && state.editModal) {
-      state.editModal.groupId = event.target.value;
-      return;
-    }
     if (!state.editModal || !state.editModal.itemEditor) return;
     if (event.target.id === 'item-model') state.editModal.itemEditor.model = event.target.value;
     if (event.target.id === 'item-memory') state.editModal.itemEditor.memory = event.target.value;
   });
 
   document.addEventListener('change', (event) => {
+    if (event.target.id === 'edit-group-id' && state.editModal) {
+      state.editModal.groupId = event.target.value;
+      state.editModal.validationError = '';
+      const validation = document.getElementById('edit-validation');
+      if (validation) {
+        validation.textContent = '';
+        validation.classList.remove('is-visible');
+      }
+      updateEditGroupSource();
+      return;
+    }
     if (event.target.name === 'edit-platform' && state.editModal) {
       const option = event.target.closest('.platform-check-option');
       if (option) option.classList.toggle('is-selected', event.target.checked);

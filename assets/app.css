@@ -375,7 +375,9 @@ svg {
 .filter-field input,
 .filter-field select,
 .modal-field input,
-.modal-field select {
+.modal-field select,
+.edit-field input,
+.edit-field select {
   width: 100%;
   height: 36px;
   padding: 0 11px;
@@ -395,14 +397,18 @@ svg {
 .filter-field input:hover,
 .filter-field select:hover,
 .modal-field input:hover,
-.modal-field select:hover {
+.modal-field select:hover,
+.edit-field input:hover,
+.edit-field select:hover {
   border-color: #aab3be;
 }
 
 .filter-field input:focus,
 .filter-field select:focus,
 .modal-field input:focus,
-.modal-field select:focus {
+.modal-field select:focus,
+.edit-field input:focus,
+.edit-field select:focus {
   border-color: #0f766e;
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
 }
