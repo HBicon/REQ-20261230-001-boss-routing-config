@@ -58,7 +58,6 @@
     trace: false,
     activeTraceId: '',
     activeChapter: '',
-    hashTrackingEnabled: false,
   };
 
   let traceIndex = {
@@ -122,32 +121,6 @@
     });
   }
 
-  function syncUrl(hashOverride) {
-    const params = new URLSearchParams(window.location.search);
-    params.set('view', state.view);
-    if (state.trace) params.set('trace', '1');
-    else params.delete('trace');
-
-    let hash = '';
-    if (typeof hashOverride === 'string') {
-      hash = hashOverride;
-    } else if (window.location.hash) {
-      hash = window.location.hash;
-    } else if (state.activeChapter) {
-      hash = `#${state.activeChapter}`;
-    }
-
-    const query = params.toString();
-    const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${hash}`;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    if (nextUrl === currentUrl) return;
-    try {
-      window.history.replaceState(null, '', nextUrl);
-    } catch (_error) {
-      // 本地 file:// 打开时若历史 API 受限，视图与追溯仍可正常使用。
-    }
-  }
-
   function parseUrlState() {
     const params = new URLSearchParams(window.location.search);
     const requestedView = params.get('view');
@@ -177,7 +150,7 @@
     });
   }
 
-  function applyView(view, options = {}) {
+  function applyView(view) {
     const config = VIEW_CONFIG[view] ? view : 'all';
     const resolved = VIEW_CONFIG[config];
     state.view = config;
@@ -208,8 +181,6 @@
       const audience = detail.getAttribute('data-audience') || '';
       detail.open = resolved.open.has(audience);
     });
-
-    if (options.sync !== false) syncUrl();
   }
 
   function initViewControls() {
@@ -345,7 +316,6 @@
       setActiveToc(active.id);
       if (active.id !== state.activeChapter) {
         state.activeChapter = active.id;
-        if (state.hashTrackingEnabled) syncUrl(`#${active.id}`);
       }
     };
 
@@ -372,7 +342,6 @@
         state.activeChapter = targetId;
         setActiveToc(targetId);
         target.scrollIntoView({ block: 'start' });
-        syncUrl(`#${targetId}`);
         if (window.innerWidth <= 960) {
           const details = document.querySelector('.doc-toc-details');
           if (details) details.open = false;
@@ -580,7 +549,7 @@
     });
   }
 
-  function selectTraceId(id, tokenElement, options = {}) {
+  function selectTraceId(id, tokenElement) {
     if (!id) return;
     state.activeTraceId = id;
     clearTraceSelection();
@@ -595,7 +564,6 @@
     if (chapter) {
       state.activeChapter = chapter.id;
       setActiveToc(chapter.id);
-      if (options.syncUrl !== false) syncUrl(`#${chapter.id}`);
     }
   }
 
@@ -702,15 +670,14 @@
     if (chapter) {
       state.activeChapter = chapter.id;
       setActiveToc(chapter.id);
-      syncUrl(`#${chapter.id}`);
     }
-    selectTraceId(id, occurrence.el, { syncUrl: false });
+    selectTraceId(id, occurrence.el);
     window.requestAnimationFrame(() => {
       target.scrollIntoView({ block: 'center', inline: 'nearest' });
     });
   }
 
-  function setTraceEnabled(enabled, sync = true) {
+  function setTraceEnabled(enabled) {
     state.trace = Boolean(enabled);
     document.body.classList.toggle('is-trace-enabled', state.trace);
 
@@ -725,7 +692,6 @@
     if (state.trace && state.activeTraceId) {
       renderTracePanel(state.activeTraceId);
     }
-    if (sync) syncUrl();
   }
 
   function initTraceControls() {
@@ -818,8 +784,8 @@
     wrapTraceTokens();
     traceIndex = buildTraceIndex();
 
-    applyView(state.view, { sync: false });
-    setTraceEnabled(state.trace, false);
+    applyView(state.view);
+    setTraceEnabled(state.trace);
 
     initVersionSwitcher();
     initFlowchartDialog();
@@ -836,11 +802,6 @@
         state.activeChapter = initialHashTarget.id;
       });
     }
-
-    window.requestAnimationFrame(() => {
-      if (state.activeChapter) syncUrl(`#${state.activeChapter}`);
-      state.hashTrackingEnabled = true;
-    });
 
     const printButton = document.getElementById('doc-print-btn');
     if (printButton) printButton.addEventListener('click', () => window.print());
