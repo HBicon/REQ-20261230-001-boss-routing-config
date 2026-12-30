@@ -315,6 +315,16 @@ svg {
   height: 16px;
 }
 
+.routing-note code,
+.field-help code {
+  padding: 1px 4px;
+  color: #0f766e;
+  background: #edf7f6;
+  border-radius: 4px;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-size: 0.95em;
+}
+
 .admin-workspace .card {
   background: #fff;
   border: 1px solid #e5e7eb;
@@ -1614,6 +1624,12 @@ svg {
   margin: 5px 0 0;
   color: #8f959e;
   font-size: 11px;
+}
+
+.platform-param-empty {
+  margin: 0;
+  color: #b42318;
+  font-size: 12px;
 }
 
 .field-error {

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const PLATFORM_PARAM_CODE = 'THIRD_RECYCLE_PLATFORM';
+  // 静态原型模拟读取系统参数 THIRD_RECYCLE_PLATFORM 返回的脱敏平台值。
   const platformOptions = ['闪回买家', '独立回收商', '荣耀竞价平台'];
   const clerkLevelOptions = ['A级', 'B级', 'C级'];
   const bidRuleOptions = [
@@ -184,6 +186,9 @@
 
   function buildPlatformOptions(selectedPlatforms, inputName, disabled = false) {
     const selected = new Set(normalizePlatformSelection(selectedPlatforms).map(normalize));
+    if (platformOptions.length === 0) {
+      return `<p class="platform-param-empty">系统参数 ${escapeHtml(PLATFORM_PARAM_CODE)} 暂无平台值</p>`;
+    }
     return platformOptions.map((platform) => {
       const checked = selected.has(normalize(platform));
       return `
@@ -463,6 +468,16 @@
         </tr>
       `;
     }).join('');
+  }
+
+  function renderPlatformFilterOptions() {
+    if (!elements.platformSelect) return;
+    elements.platformSelect.innerHTML = [
+      '<option value="">全部平台</option>',
+      ...platformOptions.map((platform) => (
+        `<option value="${escapeHtml(platform)}">${escapeHtml(platform)}</option>`
+      ))
+    ].join('');
   }
 
   function renderAll() {
@@ -927,10 +942,16 @@
                     <label>回收平台 <span class="required-mark">*</span></label>
                     <span class="platform-selection-count" id="edit-platform-count">已选 ${platforms.length} 个</span>
                   </div>
-                  <div class="platform-check-grid" role="group" aria-label="选择回收平台">
+                  <div
+                    class="platform-check-grid"
+                    role="group"
+                    aria-label="选择回收平台"
+                    aria-describedby="edit-platform-help"
+                    data-platform-source="${escapeHtml(PLATFORM_PARAM_CODE)}"
+                  >
                     ${buildPlatformOptions(platforms, 'edit-platform')}
                   </div>
-                  <p class="field-help">可同时选择多个回收平台；同一配置组下的平台共用下方配置项和启用状态。</p>
+                  <p class="field-help" id="edit-platform-help">可同时选择多个回收平台；选项统一读取系统参数 <code>${escapeHtml(PLATFORM_PARAM_CODE)}</code>，本页不手工新增平台。同一配置组下的平台共用下方配置项和启用状态。</p>
                 </div>
               </div>
             </div>
@@ -1219,10 +1240,16 @@
                   <label>${modal.fromEdit ? '当前配置组关联平台' : '回收平台类型'} ${modal.fromEdit ? '' : '<span class="required-mark">*</span>'}</label>
                   <span class="platform-selection-count" id="import-platform-count">已选 ${modal.platforms.length} 个</span>
                 </div>
-                <div class="platform-check-grid" role="group" aria-label="选择回收平台" aria-describedby="import-platform-help">
+                <div
+                  class="platform-check-grid"
+                  role="group"
+                  aria-label="选择回收平台"
+                  aria-describedby="import-platform-help"
+                  data-platform-source="${escapeHtml(PLATFORM_PARAM_CODE)}"
+                >
                   ${buildPlatformOptions(modal.platforms, 'import-platform', modal.fromEdit)}
                 </div>
-                <p class="field-help" id="import-platform-help">${modal.fromEdit ? '导入的配置项只会追加到当前编辑草稿，点击「保存配置」后生效。' : '相同平台组合已有配置时追加到该配置组；未匹配时新建配置组。'}</p>
+                <p class="field-help" id="import-platform-help">选项统一读取系统参数 <code>${escapeHtml(PLATFORM_PARAM_CODE)}</code>，本页不手工新增平台。${modal.fromEdit ? '导入的配置项只会追加到当前编辑草稿，点击「保存配置」后生效。' : '相同平台组合已有配置时追加到该配置组；未匹配时新建配置组。'}</p>
                 <p class="field-error${modal.platformError ? ' is-visible' : ''}" id="import-platform-error">${escapeHtml(modal.platformError)}</p>
               </div>
             </div>
@@ -1677,5 +1704,7 @@
     handleFileSelection(file);
   });
 
+  renderPlatformFilterOptions();
+  syncFilterForm();
   renderAll();
 })();
