@@ -32,8 +32,9 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site/assets
-          cp index.html .nojekyll _site/
+          cp index.html product-doc.html .nojekyll _site/
           cp -R assets/. _site/assets/
+          cp -R docs _site/docs
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
