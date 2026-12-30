@@ -427,7 +427,7 @@
         `
         : isReviewPrice
           ? `
-            <span class="bid-rule-cell" title="出价规则：审单价">
+            <span class="bid-rule-cell" data-bid-rule="review_price" title="出价规则配置：审单价">
               <span class="bid-rule-tag bid-rule-tag--review-price">审单价</span>
             </span>
           `
