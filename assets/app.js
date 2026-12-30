@@ -29,6 +29,8 @@
       groupId: '5',
       platforms: ['闪回买家', '独立回收商'],
       enabled: true,
+      startAt: '2026-12-30T00:00',
+      endAt: '2027-01-31T23:59',
       operator: '陈敏',
       updatedAt: '2026-12-30 10:24',
       items: [
@@ -43,6 +45,8 @@
       groupId: '26',
       platforms: ['独立回收商', '荣耀竞价平台'],
       enabled: true,
+      startAt: '2026-12-29T00:00',
+      endAt: '',
       operator: '林浩',
       updatedAt: '2026-12-29 16:40',
       items: [
@@ -57,6 +61,8 @@
       groupId: '31',
       platforms: ['荣耀竞价平台'],
       enabled: false,
+      startAt: '2026-12-28T09:00',
+      endAt: '2026-12-31T23:59',
       operator: '周宁',
       updatedAt: '2026-12-28 17:35',
       items: [
@@ -289,6 +295,44 @@
     return new Set(items.map((item) => normalize(item.model)).filter(Boolean)).size;
   }
 
+  function formatDateTimeValue(value) {
+    return String(value || '').replace('T', ' ');
+  }
+
+  function executionWindowText(startAt, endAt) {
+    if (!startAt) return '待配置开始时间';
+    const startText = formatDateTimeValue(startAt);
+    return endAt
+      ? `${startText} 至 ${formatDateTimeValue(endAt)}`
+      : `${startText} 起 · 长期执行`;
+  }
+
+  function renderExecutionWindow(config) {
+    const startAt = String(config.startAt || '').trim();
+    const endAt = String(config.endAt || '').trim();
+    if (!startAt) {
+      return `
+        <span class="execution-window is-pending">
+          <span class="execution-start">待配置开始时间</span>
+        </span>
+      `;
+    }
+    if (!endAt) {
+      return `
+        <span class="execution-window is-long-term">
+          <span class="execution-start">${escapeHtml(formatDateTimeValue(startAt))} 起</span>
+          <span class="execution-end">长期执行</span>
+        </span>
+      `;
+    }
+    return `
+      <span class="execution-window">
+        <span class="execution-start">${escapeHtml(formatDateTimeValue(startAt))} 起</span>
+        <span class="execution-end">至 ${escapeHtml(formatDateTimeValue(endAt))}</span>
+      </span>
+    `;
+  }
+
   function findPlatformConfig(id) {
     return platformConfigs.find((config) => config.id === id);
   }
@@ -387,7 +431,7 @@
   function buildEmptyRow() {
     return `
       <tr>
-        <td class="empty-cell" colspan="7">
+        <td class="empty-cell" colspan="8">
           <div class="empty-state">
             <span class="empty-state-icon" aria-hidden="true">${iconSvg('search')}</span>
             <strong>没有匹配的分流配置</strong>
@@ -448,6 +492,7 @@
           <td>
             <span class="status-pill${config.enabled ? ' is-on' : ''}"><i aria-hidden="true"></i>${config.enabled ? '已启用' : '未启用'}</span>
           </td>
+          <td>${renderExecutionWindow(config)}</td>
           <td><span class="operator-name">${escapeHtml(config.operator)}</span></td>
           <td>
             <span class="update-time">${escapeHtml(config.updatedAt)}</span>
@@ -548,6 +593,8 @@
       groupId: findPriceChannelConfig(config.groupId) ? String(config.groupId) : '',
       platforms: normalizePlatformSelection(config.platforms),
       enabled: config.enabled,
+      startAt: config.startAt || '',
+      endAt: config.endAt || '',
       items: config.items.map((item) => ({
         id: item.id,
         model: item.model,
@@ -601,6 +648,12 @@
     }
     if (state.editModal.platforms.length === 0) {
       return '请至少选择 1 个回收平台。';
+    }
+    if (!state.editModal.startAt) {
+      return '请配置开始时间。';
+    }
+    if (state.editModal.endAt && state.editModal.endAt <= state.editModal.startAt) {
+      return '结束时间必须晚于开始时间。';
     }
     if (state.editModal.enabled && state.editModal.items.length === 0) {
       return '启用分流配置前，请至少添加 1 条「机型 + 内存 + 店员等级」配置项。';
@@ -734,6 +787,8 @@
     config.groupId = groupId;
     config.platforms = normalizePlatformSelection(state.editModal.platforms);
     config.enabled = state.editModal.enabled;
+    config.startAt = state.editModal.startAt;
+    config.endAt = state.editModal.endAt;
     config.items = state.editModal.items.map((item) => ({
       id: item.id,
       model: item.model,
@@ -744,9 +799,12 @@
     config.updatedAt = '刚刚';
     const platformCount = config.platforms.length;
     const stateText = config.enabled ? '已启用' : '未启用';
+    const executionText = config.endAt
+      ? `执行时间为 ${executionWindowText(config.startAt, config.endAt)}`
+      : '未配置结束时间，长期执行';
     closeEditModal();
     renderAll();
-    showToast(`配置组已保存，出价规则为${bidRuleLabel(bidRule)}，关联 ${platformCount} 个平台，当前${stateText}`);
+    showToast(`配置组已保存，出价规则为${bidRuleLabel(bidRule)}，${executionText}，关联 ${platformCount} 个平台，当前${stateText}`);
   }
 
   function updateEditPlatformSummary() {
@@ -773,6 +831,29 @@
           : '一口价配置组ID：未配置';
       }
     }
+  }
+
+  function updateEditExecutionSummary() {
+    if (!state.editModal) return;
+    const summary = document.getElementById('edit-execution-summary');
+    const endInput = document.getElementById('edit-end-time');
+    if (endInput) endInput.min = state.editModal.startAt || '';
+    if (!summary) return;
+    summary.textContent = executionWindowText(state.editModal.startAt, state.editModal.endAt);
+    summary.classList.toggle('is-long-term', Boolean(state.editModal.startAt && !state.editModal.endAt));
+  }
+
+  function updateEditTimeDraft(target) {
+    if (!state.editModal) return;
+    if (target.id === 'edit-start-time') state.editModal.startAt = target.value;
+    if (target.id === 'edit-end-time') state.editModal.endAt = target.value;
+    state.editModal.validationError = '';
+    const validation = document.getElementById('edit-validation');
+    if (validation) {
+      validation.textContent = '';
+      validation.classList.remove('is-visible');
+    }
+    updateEditExecutionSummary();
   }
 
   function updateEditBidRuleSection() {
@@ -981,6 +1062,27 @@
               </div>
             </div>
 
+            <div class="edit-execution-time-card">
+              <div class="edit-card-head">
+                <div>
+                  <h3 class="edit-card-title">执行时间</h3>
+                  <p class="edit-card-desc">开始时间必填；未配置结束时间则长期执行。</p>
+                </div>
+                <span class="execution-window-preview${state.editModal.startAt && !state.editModal.endAt ? ' is-long-term' : ''}" id="edit-execution-summary">${escapeHtml(executionWindowText(state.editModal.startAt, state.editModal.endAt))}</span>
+              </div>
+              <div class="edit-form-grid">
+                <div class="edit-field">
+                  <label for="edit-start-time">开始时间 <span class="required-mark">*</span></label>
+                  <input id="edit-start-time" name="startAt" type="datetime-local" value="${escapeHtml(state.editModal.startAt)}" />
+                </div>
+                <div class="edit-field">
+                  <label for="edit-end-time">结束时间（选填）</label>
+                  <input id="edit-end-time" name="endAt" type="datetime-local" value="${escapeHtml(state.editModal.endAt)}" min="${escapeHtml(state.editModal.startAt)}" />
+                  <p class="field-help">未配置结束时间则长期执行。</p>
+                </div>
+              </div>
+            </div>
+
             <div class="config-toggle-card">
               <div class="config-toggle-copy">
                 <strong>启用状态</strong>
@@ -1017,7 +1119,7 @@
           </div>
 
           <footer class="modal-foot">
-            <span class="modal-foot-note">保存后更新操作人为「运营管理员」及操作时间；平台、出价规则、状态与配置项一起生效。</span>
+            <span class="modal-foot-note">保存后更新操作人为「运营管理员」及操作时间；平台、出价规则、执行时间、状态与配置项一起生效。</span>
             <div class="modal-foot-actions">
               <button class="button routing-secondary-button" type="button" data-action="close-edit-modal">取消</button>
               <button class="button routing-primary-button" type="button" data-action="save-edit-config">保存配置</button>
@@ -1409,6 +1511,8 @@
         groupId: '',
         platforms,
         enabled: false,
+        startAt: '',
+        endAt: '',
         operator: '运营管理员',
         updatedAt: '刚刚',
         items: []
@@ -1583,12 +1687,20 @@
   });
 
   document.addEventListener('input', (event) => {
+    if (state.editModal && (event.target.id === 'edit-start-time' || event.target.id === 'edit-end-time')) {
+      updateEditTimeDraft(event.target);
+      return;
+    }
     if (!state.editModal || !state.editModal.itemEditor) return;
     if (event.target.id === 'item-model') state.editModal.itemEditor.model = event.target.value;
     if (event.target.id === 'item-memory') state.editModal.itemEditor.memory = event.target.value;
   });
 
   document.addEventListener('change', (event) => {
+    if (state.editModal && (event.target.id === 'edit-start-time' || event.target.id === 'edit-end-time')) {
+      updateEditTimeDraft(event.target);
+      return;
+    }
     if (event.target.name === 'bid-rule' && state.editModal) {
       state.editModal.bidRule = event.target.value;
       state.editModal.validationError = '';

@@ -57,7 +57,7 @@
         </nav>
 
         <div class="admin-sider-footer">
-          <div class="admin-sider-status"><span>原型版本</span><strong>v1.9</strong></div>
+          <div class="admin-sider-status"><span>原型版本</span><strong>v1.10</strong></div>
           <div class="admin-sider-status"><span>运行状态</span><strong><i aria-hidden="true"></i>静态演示</strong></div>
         </div>
       </aside>
@@ -111,7 +111,7 @@
           <div class="page-head routing-page-head">
             <div>
               <h1>分流配置</h1>
-              <p>一条配置可关联多个回收平台，按机型、内存与店员等级（可多选）导入数据；每行一条配置，点击编辑维护平台、配置项和启用状态。</p>
+              <p>一条配置可关联多个回收平台，设置执行时间，按机型、内存与店员等级（可多选）导入数据；每行一条配置，点击编辑维护平台、执行时间、配置项和启用状态。</p>
             </div>
             <div class="page-head-actions">
               <button class="button routing-secondary-button" type="button" data-action="download-template">
@@ -138,7 +138,7 @@
                 <path d="M12 10v6M12 7.2v.2" />
               </svg>
             </span>
-            <span>回收平台候选项统一读取系统参数 <code>THIRD_RECYCLE_PLATFORM</code>，本页不手工新增平台。每行代表一条分流配置，可同时关联多个回收平台。「出价规则」为必选项，可选择一口价或审单价；选择一口价时再维护一口价配置组ID，该字段为选填项，取自「竞价平台保价渠道配置」菜单的配置ID。</span>
+            <span>回收平台候选项统一读取系统参数 <code>THIRD_RECYCLE_PLATFORM</code>，本页不手工新增平台。每行代表一条分流配置，可同时关联多个回收平台。「出价规则」为必选项，可选择一口价或审单价；选择一口价时再维护一口价配置组ID，该字段为选填项，取自「竞价平台保价渠道配置」菜单的配置ID。每个配置组可设置执行开始时间与结束时间；开始时间必填，未配置结束时间则长期执行。</span>
           </div>
 
           <section class="card filter-card" aria-labelledby="filter-title">
@@ -213,6 +213,7 @@
                     <th>出价规则配置</th>
                     <th>回收平台</th>
                     <th>状态</th>
+                    <th>执行时间</th>
                     <th>操作人</th>
                     <th>操作时间</th>
                     <th>分流机型数量</th>

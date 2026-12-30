@@ -537,7 +537,7 @@ svg {
 }
 
 .routing-table {
-  min-width: 1040px;
+  min-width: 1120px;
 }
 
 .data-table th {
@@ -709,6 +709,41 @@ svg {
 
 .status-pill.is-on i {
   background: #22a75b;
+}
+
+.execution-window {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 136px;
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.execution-start {
+  color: #475467;
+}
+
+.execution-end {
+  color: #8f959e;
+  font-size: 10px;
+}
+
+.execution-window.is-long-term .execution-end {
+  padding: 1px 6px;
+  color: #237a4b;
+  background: #f1f9f4;
+  border: 1px solid #cfe6d7;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.execution-window.is-pending .execution-start {
+  color: #8f959e;
 }
 
 .row-action {
@@ -1079,12 +1114,34 @@ svg {
   margin-bottom: 0;
 }
 
-.edit-bid-rule-card {
+.edit-bid-rule-card,
+.edit-execution-time-card {
   margin-top: 11px;
   padding: 13px 14px 14px;
   background: #fbfcfd;
   border: 1px solid #e6e9ec;
   border-radius: 7px;
+}
+
+.execution-window-preview {
+  flex: 0 1 auto;
+  max-width: 56%;
+  padding: 3px 7px;
+  color: #475467;
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.execution-window-preview.is-long-term {
+  color: #237a4b;
+  background: #f1f9f4;
+  border-color: #cfe6d7;
+  font-weight: 600;
 }
 
 .edit-card-head {
@@ -2107,6 +2164,17 @@ svg {
 }
 
 @media (max-width: 760px) {
+  .edit-execution-time-card .edit-card-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .execution-window-preview {
+    max-width: 100%;
+    text-align: left;
+  }
+
   .admin-header-right .admin-product-doc-link {
     display: inline-flex;
     gap: 4px;
