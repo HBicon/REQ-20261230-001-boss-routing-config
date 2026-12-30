@@ -711,6 +711,14 @@ svg {
   white-space: nowrap;
 }
 
+.group-id-tag.is-muted {
+  color: #8f959e;
+  background: #fafbfc;
+  border-color: #e7e9ec;
+  font-family: inherit;
+  font-weight: 500;
+}
+
 .operator-name {
   color: #344054;
   font-weight: 500;
@@ -992,6 +1000,114 @@ svg {
 }
 
 .edit-identity-card .field-help {
+  margin-bottom: 0;
+}
+
+.edit-bid-rule-card {
+  margin-top: 11px;
+  padding: 13px 14px 14px;
+  background: #fbfcfd;
+  border: 1px solid #e6e9ec;
+  border-radius: 7px;
+}
+
+.edit-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.edit-card-title {
+  margin: 0;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.edit-card-desc {
+  margin: 4px 0 0;
+  color: #8f959e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.bid-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bid-rule-option {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 11px;
+  color: #465368;
+  background: #fff;
+  border: 1px solid #d6dce4;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.bid-rule-option:hover {
+  color: #1f2329;
+  background: #f8fafc;
+  border-color: #aeb8c4;
+}
+
+.bid-rule-option.is-selected {
+  color: #245d57;
+  background: #f1f9f7;
+  border-color: #8fc6bc;
+  box-shadow: inset 0 0 0 1px rgba(15, 118, 110, 0.08);
+}
+
+.bid-rule-option input {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  margin: 0;
+  accent-color: #0f766e;
+}
+
+.bid-rule-option span {
+  min-width: 0;
+}
+
+.bid-rule-option strong,
+.bid-rule-option small {
+  display: block;
+}
+
+.bid-rule-option strong {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bid-rule-option small {
+  margin-top: 2px;
+  color: #8f959e;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.edit-one-price-config {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #dde2e7;
+}
+
+.edit-one-price-config[hidden] {
+  display: none;
+}
+
+.edit-one-price-config .field-help {
   margin-bottom: 0;
 }
 
@@ -2007,6 +2123,10 @@ svg {
 
   .platform-check-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bid-rule-grid {
+    grid-template-columns: 1fr;
   }
 
   .edit-items-head {

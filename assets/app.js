@@ -3,6 +3,10 @@
 
   const platformOptions = ['闪回买家', '独立回收商', '荣耀竞价平台'];
   const clerkLevelOptions = ['A级', 'B级', 'C级'];
+  const bidRuleOptions = [
+    { value: 'one_price', label: '一口价', description: '继续配置一口价配置组ID' },
+    { value: 'review_price', label: '审单价', description: '不关联一口价配置组ID' }
+  ];
   const priceChannelConfigOptions = [
     { id: '5', name: '小米零售通保价（普通机型）', type: '三方', acquisitionForm: '下单时自动执行', priority: '1', enabled: true },
     { id: '35', name: '闪回直营保价配置', type: '闪回', acquisitionForm: '下单时自动执行', priority: '1', enabled: false },
@@ -19,6 +23,7 @@
   const platformConfigs = [
     {
       id: 'config-001',
+      bidRule: 'one_price',
       groupId: '5',
       platforms: ['闪回买家', '独立回收商'],
       enabled: true,
@@ -32,6 +37,7 @@
     },
     {
       id: 'config-002',
+      bidRule: 'one_price',
       groupId: '26',
       platforms: ['独立回收商', '荣耀竞价平台'],
       enabled: true,
@@ -45,6 +51,7 @@
     },
     {
       id: 'config-003',
+      bidRule: 'one_price',
       groupId: '31',
       platforms: ['荣耀竞价平台'],
       enabled: false,
@@ -198,6 +205,21 @@
     return priceChannelConfigOptions.find((config) => config.id === String(id || '')) || null;
   }
 
+  function isValidBidRule(value) {
+    return value === 'one_price' || value === 'review_price';
+  }
+
+  function normalizeBidRule(value) {
+    return isValidBidRule(value) ? value : '';
+  }
+
+  function bidRuleLabel(value) {
+    const normalized = normalizeBidRule(value);
+    if (normalized === 'review_price') return '审单价';
+    if (normalized === 'one_price') return '一口价';
+    return '未选择';
+  }
+
   function buildPriceChannelConfigOptions(selectedId) {
     return priceChannelConfigOptions.map((config) => {
       const suffix = [config.type, config.acquisitionForm, config.enabled ? '启用' : '停用'].join(' · ');
@@ -209,6 +231,27 @@
     const source = findPriceChannelConfig(id);
     if (!source) return '选填；留空后列表显示「未配置」。选项取自「竞价平台保价渠道配置」菜单的配置ID，当前为脱敏示例数据。';
     return `选填。来源：竞价平台保价渠道配置 · ${source.name} · 优先级 ${source.priority} · ${source.enabled ? '启用' : '停用'}`;
+  }
+
+  function buildBidRuleOptions(selectedRule) {
+    return bidRuleOptions.map((option) => {
+      const selected = option.value === selectedRule;
+      return `
+        <label class="bid-rule-option${selected ? ' is-selected' : ''}">
+          <input
+            type="radio"
+            name="bid-rule"
+            value="${escapeHtml(option.value)}"
+            ${selected ? 'checked' : ''}
+            required
+          />
+          <span>
+            <strong>${escapeHtml(option.label)}</strong>
+            <small>${escapeHtml(option.description)}</small>
+          </span>
+        </label>
+      `;
+    }).join('');
   }
 
   function iconSvg(name) {
@@ -317,10 +360,16 @@
       if (status === 'enabled' && !config.enabled) return false;
       if (status === 'disabled' && config.enabled) return false;
       if (keyword) {
+        const bidRule = normalizeBidRule(config.bidRule);
+        const bidRuleText = bidRule === 'review_price'
+          ? '审单价'
+          : bidRule === 'one_price'
+            ? `一口价 ${config.groupId || '未配置'}`
+            : '出价规则未选择';
         const itemText = config.items
           .map((item) => `${item.model} ${item.memory} ${getClerkLevels(item).join(' ')}`)
           .join(' ');
-        if (!normalize(`${config.platforms.join(' ')} ${itemText}`).includes(keyword)) return false;
+        if (!normalize(`${config.platforms.join(' ')} ${bidRuleText} ${itemText}`).includes(keyword)) return false;
       }
       return true;
     });
@@ -358,15 +407,22 @@
 
     elements.tableBody.innerHTML = rows.map((config) => {
       const modelCount = distinctModelCount(config.items);
-      const priceConfig = findPriceChannelConfig(config.groupId);
-      const groupIdLabel = priceConfig ? priceConfig.id : '未配置';
-      const groupTitle = priceConfig
-        ? `竞价平台保价渠道配置：${priceConfig.id} · ${priceConfig.name}`
-        : '一口价配置组ID未配置';
+      const bidRule = normalizeBidRule(config.bidRule);
+      const isOnePrice = bidRule === 'one_price';
+      const isReviewPrice = bidRule === 'review_price';
+      const priceConfig = isOnePrice ? findPriceChannelConfig(config.groupId) : null;
+      const groupIdLabel = isReviewPrice
+        ? '不适用'
+        : (isOnePrice ? (priceConfig ? priceConfig.id : '未配置') : '未配置');
+      const groupTitle = isOnePrice
+        ? (priceConfig
+            ? `竞价平台保价渠道配置：${priceConfig.id} · ${priceConfig.name}`
+            : '一口价配置组ID未配置')
+        : (isReviewPrice ? '出价规则为审单价，不关联一口价配置组ID' : '出价规则未选择');
       return `
         <tr data-config-id="${escapeHtml(config.id)}">
           <td>
-            <span class="group-id-cell"><span class="group-id-tag" title="${escapeHtml(groupTitle)}">${escapeHtml(groupIdLabel)}</span></span>
+            <span class="group-id-cell"><span class="group-id-tag${isOnePrice ? '' : ' is-muted'}" title="${escapeHtml(groupTitle)}">${escapeHtml(groupIdLabel)}</span></span>
           </td>
           <td>
             ${renderPlatformTags(config.platforms)}
@@ -388,7 +444,7 @@
               type="button"
               data-action="edit-config"
               data-id="${escapeHtml(config.id)}"
-              aria-label="编辑配置组 ${escapeHtml(groupIdLabel)}"
+              aria-label="编辑配置组 ${escapeHtml(bidRuleLabel(bidRule))} ${escapeHtml(groupIdLabel)}"
             >编辑</button>
           </td>
         </tr>
@@ -460,6 +516,7 @@
     rememberFocus();
     state.editModal = {
       configId: config.id,
+      bidRule: normalizeBidRule(config.bidRule),
       groupId: findPriceChannelConfig(config.groupId) ? String(config.groupId) : '',
       platforms: normalizePlatformSelection(config.platforms),
       enabled: config.enabled,
@@ -511,6 +568,9 @@
 
   function validateEditDraft() {
     if (!state.editModal) return '';
+    if (!isValidBidRule(state.editModal.bidRule)) {
+      return '请选择出价规则。';
+    }
     if (state.editModal.platforms.length === 0) {
       return '请至少选择 1 个回收平台。';
     }
@@ -619,8 +679,16 @@
 
   function saveEditModal() {
     if (!state.editModal) return;
-    const groupId = String(state.editModal.groupId || '').trim();
-    if (groupId && !findPriceChannelConfig(groupId)) {
+    if (!isValidBidRule(state.editModal.bidRule)) {
+      state.editModal.validationError = '请选择出价规则。';
+      renderOverlay();
+      return;
+    }
+    const bidRule = state.editModal.bidRule;
+    const groupId = bidRule === 'one_price'
+      ? String(state.editModal.groupId || '').trim()
+      : '';
+    if (bidRule === 'one_price' && groupId && !findPriceChannelConfig(groupId)) {
       state.editModal.validationError = '所选一口价配置组ID无效，请重新选择。';
       renderOverlay();
       focusFirstModalControl('#edit-group-id');
@@ -634,6 +702,7 @@
     }
     const config = findPlatformConfig(state.editModal.configId);
     if (!config) return;
+    config.bidRule = bidRule;
     config.groupId = groupId;
     config.platforms = normalizePlatformSelection(state.editModal.platforms);
     config.enabled = state.editModal.enabled;
@@ -649,7 +718,7 @@
     const stateText = config.enabled ? '已启用' : '未启用';
     closeEditModal();
     renderAll();
-    showToast(`配置组已保存，关联 ${platformCount} 个平台，当前${stateText}`);
+    showToast(`配置组已保存，出价规则为${bidRuleLabel(bidRule)}，关联 ${platformCount} 个平台，当前${stateText}`);
   }
 
   function updateEditPlatformSummary() {
@@ -667,11 +736,43 @@
     if (!state.editModal) return;
     const source = findPriceChannelConfig(state.editModal.groupId);
     const help = document.getElementById('edit-group-id-source');
-    const summaryId = document.getElementById('edit-summary-group-id');
-    const summaryName = document.getElementById('edit-summary-group-name');
     if (help) help.textContent = priceChannelSourceText(state.editModal.groupId);
-    if (summaryId) summaryId.textContent = source ? source.id : '未配置';
-    if (summaryName) summaryName.textContent = source ? `${source.name} · ${source.type}` : '未选择来源配置';
+    if (state.editModal.bidRule === 'one_price') {
+      const summaryDesc = document.getElementById('edit-summary-bid-desc');
+      if (summaryDesc) {
+        summaryDesc.textContent = source
+          ? `一口价配置组ID：${source.id} · ${source.name}`
+          : '一口价配置组ID：未配置';
+      }
+    }
+  }
+
+  function updateEditBidRuleSection() {
+    if (!state.editModal) return;
+    const bidRule = normalizeBidRule(state.editModal.bidRule);
+    const isOnePrice = bidRule === 'one_price';
+    const isReviewPrice = bidRule === 'review_price';
+    const summaryRule = document.getElementById('edit-summary-bid-rule');
+    const summaryDesc = document.getElementById('edit-summary-bid-desc');
+    const onePriceConfig = document.getElementById('edit-one-price-config');
+    if (summaryRule) summaryRule.textContent = bidRuleLabel(bidRule);
+    if (summaryDesc) {
+      if (isReviewPrice) {
+        summaryDesc.textContent = '不关联一口价配置组ID';
+      } else if (isOnePrice) {
+        const source = findPriceChannelConfig(state.editModal.groupId);
+        summaryDesc.textContent = source
+          ? `一口价配置组ID：${source.id} · ${source.name}`
+          : '一口价配置组ID：未配置';
+      } else {
+        summaryDesc.textContent = '请选择一口价或审单价';
+      }
+    }
+    if (onePriceConfig) onePriceConfig.hidden = !isOnePrice;
+    document.querySelectorAll('.edit-bid-rule-card .bid-rule-option').forEach((option) => {
+      const input = option.querySelector('input[name="bid-rule"]');
+      option.classList.toggle('is-selected', Boolean(input && input.checked));
+    });
   }
 
   function buildEditItemsMarkup() {
@@ -770,14 +871,20 @@
     if (!config) return '';
     const modelCount = distinctModelCount(state.editModal.items);
     const platforms = normalizePlatformSelection(state.editModal.platforms);
+    const bidRule = normalizeBidRule(state.editModal.bidRule);
+    const isOnePrice = bidRule === 'one_price';
+    const isReviewPrice = bidRule === 'review_price';
     const priceConfig = findPriceChannelConfig(state.editModal.groupId);
+    const bidRuleSummary = isOnePrice
+      ? (priceConfig ? `一口价配置组ID：${priceConfig.id} · ${priceConfig.name}` : '一口价配置组ID：未配置')
+      : (isReviewPrice ? '不关联一口价配置组ID' : '请选择一口价或审单价');
     return `
       <div class="modal-backdrop" data-action="modal-backdrop">
         <section class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
           <header class="modal-head">
             <div>
               <h2 id="edit-modal-title">编辑分流配置</h2>
-              <p>一条配置可关联多个回收平台，并共用同一组「机型 + 内存 + 店员等级（可多选）」配置项。</p>
+              <p>一条配置可关联多个回收平台，设置出价规则，并共用同一组「机型 + 内存 + 店员等级（可多选）」配置项。</p>
             </div>
             <button class="modal-close" type="button" aria-label="关闭编辑弹窗" data-action="close-edit-modal">×</button>
           </header>
@@ -790,9 +897,9 @@
                 <small id="edit-summary-platform-names">${escapeHtml(platforms.length > 0 ? platforms.join('、') : '未选择平台')}</small>
               </div>
               <div>
-                <span class="edit-summary-label">一口价配置组ID</span>
-                <strong id="edit-summary-group-id">${escapeHtml(priceConfig ? priceConfig.id : '未配置')}</strong>
-                <small id="edit-summary-group-name">${escapeHtml(priceConfig ? `${priceConfig.name} · ${priceConfig.type}` : '未选择来源配置')}</small>
+                <span class="edit-summary-label">出价规则</span>
+                <strong id="edit-summary-bid-rule">${escapeHtml(bidRuleLabel(bidRule))}</strong>
+                <small id="edit-summary-bid-desc">${escapeHtml(bidRuleSummary)}</small>
               </div>
               <div>
                 <span class="edit-summary-label">分流机型数量</span>
@@ -803,6 +910,30 @@
             <div class="edit-identity-card">
               <div class="edit-form-grid">
                 <div class="edit-field edit-field--full">
+                  <div class="platform-selection-head">
+                    <label>回收平台 <span class="required-mark">*</span></label>
+                    <span class="platform-selection-count" id="edit-platform-count">已选 ${platforms.length} 个</span>
+                  </div>
+                  <div class="platform-check-grid" role="group" aria-label="选择回收平台">
+                    ${buildPlatformOptions(platforms, 'edit-platform')}
+                  </div>
+                  <p class="field-help">可同时选择多个回收平台；同一配置组下的平台共用下方配置项和启用状态。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="edit-bid-rule-card">
+              <div class="edit-card-head">
+                <div>
+                  <h3 class="edit-card-title" id="edit-bid-rule-label">出价规则 <span class="required-mark">*</span></h3>
+                  <p class="edit-card-desc">必选项；选择一口价时继续维护一口价配置组ID，选择审单价时不关联一口价配置组ID。</p>
+                </div>
+              </div>
+              <div class="bid-rule-grid" role="radiogroup" aria-labelledby="edit-bid-rule-label">
+                ${buildBidRuleOptions(bidRule)}
+              </div>
+              <div class="edit-one-price-config" id="edit-one-price-config"${isOnePrice ? '' : ' hidden'}>
+                <div class="edit-field edit-field--full">
                   <label for="edit-group-id">一口价配置组ID（选填）</label>
                   <div class="select-wrap">
                     <select id="edit-group-id" name="groupId" aria-describedby="edit-group-id-source">
@@ -812,16 +943,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
                   </div>
                   <p class="field-help" id="edit-group-id-source">${escapeHtml(priceChannelSourceText(state.editModal.groupId))}</p>
-                </div>
-                <div class="edit-field edit-field--full">
-                  <div class="platform-selection-head">
-                    <label>回收平台 <span class="required-mark">*</span></label>
-                    <span class="platform-selection-count" id="edit-platform-count">已选 ${platforms.length} 个</span>
-                  </div>
-                  <div class="platform-check-grid" role="group" aria-label="选择回收平台">
-                    ${buildPlatformOptions(platforms, 'edit-platform')}
-                  </div>
-                  <p class="field-help">可同时选择多个回收平台；同一配置组下的平台共用下方配置项和启用状态。</p>
                 </div>
               </div>
             </div>
@@ -862,7 +983,7 @@
           </div>
 
           <footer class="modal-foot">
-            <span class="modal-foot-note">保存后更新操作人为「运营管理员」及操作时间；平台、状态与配置项一起生效。</span>
+            <span class="modal-foot-note">保存后更新操作人为「运营管理员」及操作时间；平台、出价规则、状态与配置项一起生效。</span>
             <div class="modal-foot-actions">
               <button class="button routing-secondary-button" type="button" data-action="close-edit-modal">取消</button>
               <button class="button routing-primary-button" type="button" data-action="save-edit-config">保存配置</button>
@@ -1244,6 +1365,7 @@
       state.configSequence += 1;
       config = {
         id: `config-${String(state.configSequence).padStart(3, '0')}`,
+        bidRule: '',
         groupId: '',
         platforms,
         enabled: false,
@@ -1427,6 +1549,18 @@
   });
 
   document.addEventListener('change', (event) => {
+    if (event.target.name === 'bid-rule' && state.editModal) {
+      state.editModal.bidRule = event.target.value;
+      state.editModal.validationError = '';
+      const validation = document.getElementById('edit-validation');
+      if (validation) {
+        validation.textContent = '';
+        validation.classList.remove('is-visible');
+      }
+      updateEditBidRuleSection();
+      updateEditGroupSource();
+      return;
+    }
     if (event.target.id === 'edit-group-id' && state.editModal) {
       state.editModal.groupId = event.target.value;
       state.editModal.validationError = '';
