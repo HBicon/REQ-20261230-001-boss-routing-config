@@ -411,19 +411,32 @@
       const isOnePrice = bidRule === 'one_price';
       const isReviewPrice = bidRule === 'review_price';
       const priceConfig = isOnePrice ? findPriceChannelConfig(config.groupId) : null;
-      const groupIdLabel = isReviewPrice
-        ? '不适用'
-        : (isOnePrice ? (priceConfig ? priceConfig.id : '未配置') : '未配置');
-      const groupTitle = isOnePrice
-        ? (priceConfig
-            ? `竞价平台保价渠道配置：${priceConfig.id} · ${priceConfig.name}`
-            : '一口价配置组ID未配置')
-        : (isReviewPrice ? '出价规则为审单价，不关联一口价配置组ID' : '出价规则未选择');
+      const ruleCell = isOnePrice
+        ? `
+          <span class="bid-rule-cell" title="${escapeHtml(priceConfig
+            ? `出价规则：一口价；一口价配置组ID：${priceConfig.id} · ${priceConfig.name}`
+            : '出价规则：一口价；一口价配置组ID未配置')}">
+            <span class="bid-rule-tag bid-rule-tag--one-price">一口价</span>
+            <span class="group-id-tag${priceConfig ? '' : ' is-muted'}">${escapeHtml(priceConfig ? priceConfig.id : '未配置')}</span>
+          </span>
+        `
+        : isReviewPrice
+          ? `
+            <span class="bid-rule-cell" title="出价规则：审单价">
+              <span class="bid-rule-tag bid-rule-tag--review-price">审单价</span>
+            </span>
+          `
+          : `
+            <span class="bid-rule-cell" title="出价规则未选择">
+              <span class="bid-rule-tag is-muted">未选择</span>
+            </span>
+          `;
+      const editAriaLabel = isOnePrice
+        ? `编辑配置组 一口价 ${priceConfig ? priceConfig.id : '未配置'}`
+        : (isReviewPrice ? '编辑配置组 审单价' : '编辑配置组 未选择出价规则');
       return `
         <tr data-config-id="${escapeHtml(config.id)}">
-          <td>
-            <span class="group-id-cell"><span class="group-id-tag${isOnePrice ? '' : ' is-muted'}" title="${escapeHtml(groupTitle)}">${escapeHtml(groupIdLabel)}</span></span>
-          </td>
+          <td>${ruleCell}</td>
           <td>
             ${renderPlatformTags(config.platforms)}
           </td>
@@ -444,7 +457,7 @@
               type="button"
               data-action="edit-config"
               data-id="${escapeHtml(config.id)}"
-              aria-label="编辑配置组 ${escapeHtml(bidRuleLabel(bidRule))} ${escapeHtml(groupIdLabel)}"
+              aria-label="${escapeHtml(editAriaLabel)}"
             >编辑</button>
           </td>
         </tr>
