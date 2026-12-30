@@ -25,9 +25,9 @@
       operator: '陈敏',
       updatedAt: '2026-12-30 10:24',
       items: [
-        { id: 'item-001', model: 'iPhone 15 Pro', memory: '256GB', clerkLevel: 'A级' },
-        { id: 'item-002', model: 'iPhone 14 Pro', memory: '128GB', clerkLevel: 'A级' },
-        { id: 'item-003', model: '华为 Mate 60 Pro', memory: '512GB', clerkLevel: 'B级' }
+        { id: 'item-001', model: 'iPhone 15 Pro', memory: '256GB', clerkLevels: ['A级', 'B级'] },
+        { id: 'item-002', model: 'iPhone 14 Pro', memory: '128GB', clerkLevels: ['A级'] },
+        { id: 'item-003', model: '华为 Mate 60 Pro', memory: '512GB', clerkLevels: ['B级'] }
       ]
     },
     {
@@ -38,9 +38,9 @@
       operator: '林浩',
       updatedAt: '2026-12-29 16:40',
       items: [
-        { id: 'item-004', model: '华为 Mate 60 Pro', memory: '256GB', clerkLevel: 'A级' },
-        { id: 'item-005', model: '荣耀 Magic6 Pro', memory: '512GB', clerkLevel: 'B级' },
-        { id: 'item-006', model: 'OPPO Find X7 Ultra', memory: '256GB', clerkLevel: 'C级' }
+        { id: 'item-004', model: '华为 Mate 60 Pro', memory: '256GB', clerkLevels: ['A级'] },
+        { id: 'item-005', model: '荣耀 Magic6 Pro', memory: '512GB', clerkLevels: ['B级', 'C级'] },
+        { id: 'item-006', model: 'OPPO Find X7 Ultra', memory: '256GB', clerkLevels: ['C级'] }
       ]
     },
     {
@@ -51,18 +51,18 @@
       operator: '周宁',
       updatedAt: '2026-12-28 17:35',
       items: [
-        { id: 'item-007', model: '荣耀 Magic6', memory: '256GB', clerkLevel: 'A级' },
-        { id: 'item-008', model: '小米 14 Ultra', memory: '512GB', clerkLevel: 'B级' }
+        { id: 'item-007', model: '荣耀 Magic6', memory: '256GB', clerkLevels: ['A级'] },
+        { id: 'item-008', model: '小米 14 Ultra', memory: '512GB', clerkLevels: ['B级'] }
       ]
     }
   ];
 
   const demoImportRows = [
     { model: 'iPhone 15', memory: '128GB', clerkLevel: 'A级' },
-    { model: 'iPhone 15 Pro', memory: '256GB', clerkLevel: 'A级' },
-    { model: '华为 Mate 60 Pro', memory: '256GB', clerkLevel: 'A级' },
-    { model: '荣耀 Magic6', memory: '256GB', clerkLevel: 'A级' },
-    { model: '三星 Galaxy S24 Ultra', memory: '512GB', clerkLevel: 'A级' }
+    { model: 'iPhone 15 Pro', memory: '256GB', clerkLevel: 'A级/B级' },
+    { model: '华为 Mate 60 Pro', memory: '256GB', clerkLevel: 'A级、C级' },
+    { model: '荣耀 Magic6 Pro', memory: '512GB', clerkLevel: 'B级/C级' },
+    { model: '三星 Galaxy S24 Ultra', memory: '512GB', clerkLevel: 'C级' }
   ];
 
   const state = {
@@ -104,8 +104,49 @@
     return String(value || '').trim().toLowerCase();
   }
 
-  function itemKey(item) {
-    return [item.model, item.memory, item.clerkLevel].map(normalize).join('|');
+  function parseClerkLevels(value) {
+    const rawValues = Array.isArray(value)
+      ? value
+      : String(value || '').split(/[、,，/／;；\s]+/);
+    const seen = new Set();
+    return rawValues
+      .map((level) => String(level || '').trim())
+      .filter((level) => {
+        const key = normalize(level);
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+  }
+
+  function normalizeClerkLevels(value) {
+    const selected = new Set(parseClerkLevels(value).map(normalize));
+    return clerkLevelOptions.filter((level) => selected.has(normalize(level)));
+  }
+
+  function getClerkLevels(item) {
+    if (!item) return [];
+    return normalizeClerkLevels(item.clerkLevels ?? item.clerkLevel);
+  }
+
+  function itemCombinationKey(item, level) {
+    return [item.model, item.memory, level].map(normalize).join('|');
+  }
+
+  function itemCombinationKeys(item) {
+    return getClerkLevels(item).map((level) => itemCombinationKey(item, level));
+  }
+
+  function renderLevelBadges(levels) {
+    const normalized = normalizeClerkLevels(levels);
+    if (normalized.length === 0) {
+      return '<span class="level-badge level-badge--empty">未选择</span>';
+    }
+    return `
+      <div class="level-badge-list" aria-label="店员等级：${escapeHtml(normalized.join('、'))}">
+        ${normalized.map((level) => `<span class="level-badge">${escapeHtml(level)}</span>`).join('')}
+      </div>
+    `;
   }
 
   function platformBadgeClass(platform) {
@@ -277,7 +318,7 @@
       if (status === 'disabled' && config.enabled) return false;
       if (keyword) {
         const itemText = config.items
-          .map((item) => `${item.model} ${item.memory} ${item.clerkLevel}`)
+          .map((item) => `${item.model} ${item.memory} ${getClerkLevels(item).join(' ')}`)
           .join(' ');
         if (!normalize(`${config.platforms.join(' ')} ${itemText}`).includes(keyword)) return false;
       }
@@ -421,7 +462,12 @@
       groupId: findPriceChannelConfig(config.groupId) ? String(config.groupId) : '',
       platforms: normalizePlatformSelection(config.platforms),
       enabled: config.enabled,
-      items: config.items.map((item) => ({ ...item })),
+      items: config.items.map((item) => ({
+        id: item.id,
+        model: item.model,
+        memory: item.memory,
+        clerkLevels: getClerkLevels(item)
+      })),
       itemEditor: null,
       validationError: ''
     };
@@ -472,9 +518,15 @@
     }
     const keys = new Set();
     for (const item of state.editModal.items) {
-      const key = itemKey(item);
-      if (keys.has(key)) return `配置项「${item.model} / ${item.memory} / ${item.clerkLevel}」重复。`;
-      keys.add(key);
+      const levels = getClerkLevels(item);
+      if (levels.length === 0) {
+        return `配置项「${item.model} / ${item.memory}」至少选择 1 个店员等级。`;
+      }
+      for (const level of levels) {
+        const key = itemCombinationKey(item, level);
+        if (keys.has(key)) return `配置项「${item.model} / ${item.memory} / ${level}」重复。`;
+        keys.add(key);
+      }
     }
     return '';
   }
@@ -486,7 +538,7 @@
       itemId: existing ? existing.id : '',
       model: existing ? existing.model : '',
       memory: existing ? existing.memory : '',
-      clerkLevel: existing ? existing.clerkLevel : clerkLevelOptions[0],
+      clerkLevels: existing ? getClerkLevels(existing) : [clerkLevelOptions[0]],
       error: ''
     };
     state.editModal.validationError = '';
@@ -505,28 +557,42 @@
     const editor = state.editModal.itemEditor;
     const model = editor.model.trim();
     const memory = editor.memory.trim();
-    const clerkLevel = editor.clerkLevel.trim();
-    if (!model || !memory || !clerkLevel) {
-      editor.error = '请完整填写机型、内存和店员等级。';
+    const clerkLevels = normalizeClerkLevels(editor.clerkLevels);
+    if (!model || !memory || clerkLevels.length === 0) {
+      editor.error = !model
+        ? '请填写机型。'
+        : !memory
+          ? '请填写内存。'
+          : '请至少选择 1 个店员等级。';
       renderOverlay();
-      focusFirstModalControl(!model ? '#item-model' : !memory ? '#item-memory' : '#item-clerk-level');
+      focusFirstModalControl(!model ? '#item-model' : !memory ? '#item-memory' : 'input[name="item-clerk-level"]');
       return;
     }
 
-    const nextItem = { model, memory, clerkLevel };
-    const duplicate = state.editModal.items.some((item) => (
-      item.id !== editor.itemId && itemKey(item) === itemKey(nextItem)
+    const nextItem = { model, memory, clerkLevels };
+    const occupiedKeys = new Set(
+      state.editModal.items
+        .filter((item) => item.id !== editor.itemId)
+        .flatMap((item) => itemCombinationKeys(item))
+    );
+    const conflictLevel = clerkLevels.find((level) => (
+      occupiedKeys.has(itemCombinationKey(nextItem, level))
     ));
-    if (duplicate) {
-      editor.error = '该「机型 + 内存 + 店员等级」配置项已存在。';
+    if (conflictLevel) {
+      editor.error = `该「${model} / ${memory} / ${conflictLevel}」组合已存在，请调整店员等级。`;
       renderOverlay();
-      focusFirstModalControl('#item-model');
+      focusFirstModalControl('input[name="item-clerk-level"]');
       return;
     }
 
     if (editor.itemId) {
       const target = state.editModal.items.find((item) => item.id === editor.itemId);
-      if (target) Object.assign(target, nextItem);
+      if (target) {
+        target.model = model;
+        target.memory = memory;
+        target.clerkLevels = clerkLevels;
+        delete target.clerkLevel;
+      }
     } else {
       state.itemSequence += 1;
       state.editModal.items.push({
@@ -570,7 +636,12 @@
     config.groupId = groupId;
     config.platforms = normalizePlatformSelection(state.editModal.platforms);
     config.enabled = state.editModal.enabled;
-    config.items = state.editModal.items.map((item) => ({ ...item }));
+    config.items = state.editModal.items.map((item) => ({
+      id: item.id,
+      model: item.model,
+      memory: item.memory,
+      clerkLevels: getClerkLevels(item)
+    }));
     config.operator = '运营管理员';
     config.updatedAt = '刚刚';
     const platformCount = config.platforms.length;
@@ -610,7 +681,7 @@
           <tr data-item-id="${escapeHtml(item.id)}">
             <td><span class="model-name">${escapeHtml(item.model)}</span></td>
             <td><span class="memory-chip">${escapeHtml(item.memory)}</span></td>
-            <td><span class="level-badge">${escapeHtml(item.clerkLevel)}</span></td>
+            <td>${renderLevelBadges(getClerkLevels(item))}</td>
             <td>
               <div class="item-row-actions">
                 <button class="item-action" type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}">编辑</button>
@@ -648,7 +719,7 @@
       <form class="item-editor" id="item-editor-form">
         <div class="item-editor-head">
           <strong>${title}</strong>
-          <span>同一配置组内，机型、内存与店员等级组合不可重复。</span>
+          <span>同一配置组内，机型、内存与任一店员等级组合不可重复。</span>
         </div>
         <div class="item-editor-grid">
           <div class="edit-field">
@@ -659,14 +730,28 @@
             <label for="item-memory">内存 <span class="required-mark">*</span></label>
             <input id="item-memory" name="memory" type="text" value="${escapeHtml(editor.memory)}" placeholder="例如：256GB" autocomplete="off" />
           </div>
-          <div class="edit-field">
-            <label for="item-clerk-level">店员等级 <span class="required-mark">*</span></label>
-            <div class="select-wrap">
-              <select id="item-clerk-level" name="clerkLevel">
-                ${clerkLevelOptions.map((level) => `<option value="${level}"${editor.clerkLevel === level ? ' selected' : ''}>${level}</option>`).join('')}
-              </select>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+          <div class="edit-field edit-field--full">
+            <div class="platform-selection-head">
+              <label id="item-clerk-level-label">店员等级 <span class="required-mark">*</span></label>
+              <span class="platform-selection-count" id="item-level-count">已选 ${editor.clerkLevels.length} 个</span>
             </div>
+            <div class="level-check-grid" role="group" aria-labelledby="item-clerk-level-label">
+              ${clerkLevelOptions.map((level) => {
+                const checked = editor.clerkLevels.includes(level);
+                return `
+                  <label class="platform-check-option level-check-option${checked ? ' is-selected' : ''}">
+                    <input
+                      type="checkbox"
+                      name="item-clerk-level"
+                      value="${escapeHtml(level)}"
+                      ${checked ? 'checked' : ''}
+                    />
+                    <span>${escapeHtml(level)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+            <p class="field-help">可同时选择多个等级；保存时按「机型 + 内存 + 单个等级」逐一校验是否重复。</p>
           </div>
         </div>
         <p class="field-error${editor.error ? ' is-visible' : ''}" id="item-editor-error">${escapeHtml(editor.error)}</p>
@@ -691,7 +776,7 @@
           <header class="modal-head">
             <div>
               <h2 id="edit-modal-title">编辑分流配置</h2>
-              <p>一条配置可关联多个回收平台，并共用同一组「机型 + 内存 + 店员等级」配置项。</p>
+              <p>一条配置可关联多个回收平台，并共用同一组「机型 + 内存 + 店员等级（可多选）」配置项。</p>
             </div>
             <button class="modal-close" type="button" aria-label="关闭编辑弹窗" data-action="close-edit-modal">×</button>
           </header>
@@ -762,7 +847,7 @@
               <div class="edit-items-head">
                 <div>
                   <h3 class="edit-section-title">配置项</h3>
-                  <p class="edit-section-desc">按「机型 + 内存 + 店员等级」维护当前配置组的分流范围。</p>
+                  <p class="edit-section-desc">按「机型 + 内存 + 店员等级（可多选）」维护当前配置组的分流范围。</p>
                 </div>
                 <div class="edit-items-actions">
                   <button class="button routing-secondary-button" type="button" data-action="add-item">新增配置项</button>
@@ -792,17 +877,31 @@
     const existingItems = fromEdit && state.editModal
       ? state.editModal.items
       : (findPlatformConfigByPlatformSet(selectedPlatforms)?.items || []);
-    const existingKeys = new Set(existingItems.map((item) => itemKey(item)));
+    const existingKeys = new Set(existingItems.flatMap((item) => itemCombinationKeys(item)));
 
     return rawRows.map((row, index) => {
       const model = String(row.model || '').trim();
       const memory = String(row.memory || '').trim();
-      const clerkLevel = String(row.clerkLevel || '').trim();
-      const normalizedRow = { model, memory, clerkLevel };
+      const parsedLevels = parseClerkLevels(row.clerkLevels ?? row.clerkLevel);
+      const clerkLevels = normalizeClerkLevels(parsedLevels);
+      const unknownLevels = parsedLevels.filter((level) => (
+        !clerkLevelOptions.some((option) => normalize(option) === normalize(level))
+      ));
+      const normalizedRow = {
+        model,
+        memory,
+        clerkLevels,
+        importLevels: [],
+        previewLevels: parsedLevels
+      };
       const errors = [];
       if (!model) errors.push('缺少机型');
       if (!memory) errors.push('缺少内存');
-      if (!clerkLevel) errors.push('缺少店员等级');
+      if (parsedLevels.length === 0) {
+        errors.push('缺少店员等级');
+      } else if (unknownLevels.length > 0) {
+        errors.push(`不支持店员等级：${unknownLevels.join('、')}`);
+      }
 
       if (!fromEdit && selectedPlatforms.length === 0) {
         return {
@@ -824,8 +923,14 @@
         };
       }
 
-      const key = itemKey(normalizedRow);
-      if (existingKeys.has(key)) {
+      const duplicateLevels = clerkLevels.filter((level) => (
+        existingKeys.has(itemCombinationKey(normalizedRow, level))
+      ));
+      const importLevels = clerkLevels.filter((level) => (
+        !existingKeys.has(itemCombinationKey(normalizedRow, level))
+      ));
+
+      if (importLevels.length === 0) {
         return {
           index: index + 1,
           ...normalizedRow,
@@ -835,10 +940,25 @@
         };
       }
 
-      existingKeys.add(key);
+      importLevels.forEach((level) => {
+        existingKeys.add(itemCombinationKey(normalizedRow, level));
+      });
+
+      if (duplicateLevels.length > 0) {
+        return {
+          index: index + 1,
+          ...normalizedRow,
+          importLevels,
+          status: 'partial',
+          resultText: `部分等级已存在，将导入 ${importLevels.join('、')}`,
+          errors: []
+        };
+      }
+
       return {
         index: index + 1,
         ...normalizedRow,
+        importLevels,
         status: 'ok',
         resultText: '校验通过',
         errors: []
@@ -858,7 +978,8 @@
   function buildPreviewMarkup() {
     if (!state.importModal || !state.importModal.loaded) return '';
     const analysis = importAnalysis();
-    const validCount = analysis.filter((row) => row.status === 'ok').length;
+    const importableCount = analysis.filter((row) => row.status === 'ok' || row.status === 'partial').length;
+    const partialCount = analysis.filter((row) => row.status === 'partial').length;
     const duplicateCount = analysis.filter((row) => row.status === 'warn').length;
     const invalidCount = analysis.filter((row) => row.status === 'error').length;
     const platformReady = state.importModal.fromEdit || state.importModal.platforms.length > 0;
@@ -869,13 +990,20 @@
         : `导入预览（关联 ${state.importModal.platforms.length} 个平台）`;
 
     const rowsMarkup = analysis.map((row) => {
-      const cssClass = row.status === 'ok' ? 'is-ok' : row.status === 'warn' ? 'is-warn' : 'is-error';
+      const cssClass = row.status === 'ok'
+        ? 'is-ok'
+        : row.status === 'warn' || row.status === 'partial'
+          ? 'is-warn'
+          : 'is-error';
+      const previewLevels = row.previewLevels && row.previewLevels.length > 0
+        ? row.previewLevels.join('、')
+        : '—';
       return `
         <tr>
           <td>${row.index}</td>
           <td>${escapeHtml(row.model || '—')}</td>
           <td>${escapeHtml(row.memory || '—')}</td>
-          <td>${escapeHtml(row.clerkLevel || '—')}</td>
+          <td>${escapeHtml(previewLevels)}</td>
           <td><span class="row-result ${cssClass}">${escapeHtml(row.resultText)}</span></td>
         </tr>
       `;
@@ -886,7 +1014,8 @@
         <div class="preview-head">
           <strong>${resultLabel}</strong>
           <div class="preview-stats">
-            <span class="preview-stat is-ok">可导入 ${validCount}</span>
+            <span class="preview-stat is-ok">可导入 ${importableCount}</span>
+            ${partialCount > 0 ? `<span class="preview-stat is-warn">部分导入 ${partialCount}</span>` : ''}
             <span class="preview-stat is-warn">重复跳过 ${duplicateCount}</span>
             <span class="preview-stat${invalidCount ? ' is-error' : ''}">异常 ${invalidCount}</span>
           </div>
@@ -910,10 +1039,12 @@
     const confirmButton = document.getElementById('confirm-import');
     if (previewSlot) previewSlot.innerHTML = buildPreviewMarkup();
     if (confirmButton) {
-      const validCount = importAnalysis().filter((row) => row.status === 'ok').length;
+      const importableCount = importAnalysis().filter((row) => (
+        row.status === 'ok' || row.status === 'partial'
+      )).length;
       const platformReady = state.importModal.fromEdit || state.importModal.platforms.length > 0;
-      confirmButton.disabled = !platformReady || validCount === 0;
-      confirmButton.textContent = validCount > 0 ? `确认导入 ${validCount} 条` : '确认导入';
+      confirmButton.disabled = !platformReady || importableCount === 0;
+      confirmButton.textContent = importableCount > 0 ? `确认导入 ${importableCount} 条` : '确认导入';
     }
   }
 
@@ -921,7 +1052,7 @@
     if (!state.importModal) return '';
     const modal = state.importModal;
     const analysis = modal.loaded ? importAnalysis() : [];
-    const validCount = analysis.filter((row) => row.status === 'ok').length;
+    const importableCount = analysis.filter((row) => row.status === 'ok' || row.status === 'partial').length;
     const stepUploadDone = modal.loaded;
     const platformReady = modal.fromEdit || modal.platforms.length > 0;
     const stepPreviewDone = modal.loaded && platformReady;
@@ -935,7 +1066,7 @@
           <header class="modal-head">
             <div>
               <h2 id="import-modal-title">${modal.fromEdit ? '导入配置项' : '导入分流配置'}</h2>
-              <p>${modal.fromEdit ? '向当前配置组追加「机型 + 内存 + 店员等级」配置项，保存配置后生效。' : '可选择多个回收平台，再导入包含机型、内存与店员等级的配置数据。'}</p>
+              <p>${modal.fromEdit ? '向当前配置组追加「机型 + 内存 + 店员等级（可多选）」配置项，保存配置后生效。' : '可选择多个回收平台，再导入包含机型、内存与店员等级（可多选）的配置数据。'}</p>
             </div>
             <button class="modal-close" type="button" aria-label="关闭导入弹窗" data-action="close-import-modal">×</button>
           </header>
@@ -966,11 +1097,11 @@
               <div class="template-panel">
                 <div class="template-meta">
                   <strong>分流配置导入模板</strong>
-                  <span>每行对应一条配置项，三列均为必填。</span>
+                  <span>每行对应一条配置项；店员等级可填多个，使用 / 、 或逗号分隔。</span>
                   <div class="column-chips">
                     <span class="column-chip">机型</span>
                     <span class="column-chip">内存</span>
-                    <span class="column-chip">店员等级</span>
+                    <span class="column-chip">店员等级（可多选）</span>
                   </div>
                 </div>
                 <button class="button template-download" type="button" data-action="download-template">
@@ -1005,7 +1136,7 @@
           </div>
 
           <footer class="modal-foot">
-            <span class="modal-foot-note">${modal.fromEdit ? '重复的「机型 + 内存 + 店员等级」配置项将跳过，导入内容仅在保存配置后生效。' : '重复的「机型 + 内存 + 店员等级」配置项将跳过，其余数据按所选平台组合归入配置组。'}</span>
+            <span class="modal-foot-note">${modal.fromEdit ? '重复的单个等级组合将跳过；多等级数据仅导入未重复等级，保存配置后生效。' : '重复的单个等级组合将跳过；多等级数据仅导入未重复等级，其余按所选平台组合归入配置组。'}</span>
             <div class="modal-foot-actions">
               <button class="button routing-secondary-button" type="button" data-action="close-import-modal">取消</button>
               <button
@@ -1013,8 +1144,8 @@
                 id="confirm-import"
                 type="button"
                 data-action="confirm-import"
-                ${!platformReady || validCount === 0 ? 'disabled' : ''}
-              >${validCount > 0 ? `确认导入 ${validCount} 条` : '确认导入'}</button>
+                ${!platformReady || importableCount === 0 ? 'disabled' : ''}
+              >${importableCount > 0 ? `确认导入 ${importableCount} 条` : '确认导入'}</button>
             </div>
           </footer>
         </section>
@@ -1076,7 +1207,8 @@
     }
 
     const analysis = importAnalysis();
-    const validRows = analysis.filter((row) => row.status === 'ok');
+    const validRows = analysis.filter((row) => row.status === 'ok' || row.status === 'partial');
+    const partialCount = validRows.filter((row) => row.status === 'partial').length;
     const skippedCount = analysis.length - validRows.length;
     if (validRows.length === 0) {
       updatePlatformError(analysis.length > 0 ? '当前文件没有可导入的新配置项。' : '请先上传配置文件。', false);
@@ -1084,7 +1216,10 @@
     }
 
     const importedCount = validRows.length;
-    const skippedText = skippedCount > 0 ? `，跳过 ${skippedCount} 条重复或异常数据` : '';
+    const importNotes = [];
+    if (partialCount > 0) importNotes.push(`${partialCount} 条仅导入未重复等级`);
+    if (skippedCount > 0) importNotes.push(`跳过 ${skippedCount} 条重复或异常数据`);
+    const skippedText = importNotes.length > 0 ? `，${importNotes.join('，')}` : '';
 
     if (modal.fromEdit && state.editModal) {
       validRows.forEach((row) => {
@@ -1093,7 +1228,7 @@
           id: `item-${String(state.itemSequence).padStart(3, '0')}`,
           model: row.model,
           memory: row.memory,
-          clerkLevel: row.clerkLevel
+          clerkLevels: row.importLevels
         });
       });
       state.editModal.validationError = '';
@@ -1124,7 +1259,7 @@
         id: `item-${String(state.itemSequence).padStart(3, '0')}`,
         model: row.model,
         memory: row.memory,
-        clerkLevel: row.clerkLevel
+        clerkLevels: row.importLevels
       });
     });
     config.operator = '运营管理员';
@@ -1142,8 +1277,8 @@
     const lines = [
       '机型,内存,店员等级',
       'iPhone 15,128GB,A级',
-      '华为 Mate 60 Pro,256GB,A级',
-      '荣耀 Magic6,256GB,A级'
+      '华为 Mate 60 Pro,256GB,A级、B级',
+      '荣耀 Magic6,256GB,B级/C级'
     ];
     const blob = new Blob([`\ufeff${lines.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -1329,8 +1464,20 @@
       updateImportPreview();
       return;
     }
-    if (event.target.id === 'item-clerk-level' && state.editModal && state.editModal.itemEditor) {
-      state.editModal.itemEditor.clerkLevel = event.target.value;
+    if (event.target.name === 'item-clerk-level' && state.editModal && state.editModal.itemEditor) {
+      const option = event.target.closest('.level-check-option');
+      if (option) option.classList.toggle('is-selected', event.target.checked);
+      state.editModal.itemEditor.clerkLevels = normalizeClerkLevels(
+        Array.from(document.querySelectorAll('input[name="item-clerk-level"]:checked')).map((input) => input.value)
+      );
+      const count = document.getElementById('item-level-count');
+      if (count) count.textContent = `已选 ${state.editModal.itemEditor.clerkLevels.length} 个`;
+      state.editModal.itemEditor.error = '';
+      const error = document.getElementById('item-editor-error');
+      if (error) {
+        error.textContent = '';
+        error.classList.remove('is-visible');
+      }
       return;
     }
     if (event.target.id === 'import-file') {

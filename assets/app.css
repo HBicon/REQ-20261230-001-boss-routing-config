@@ -618,6 +618,20 @@ svg {
   font-weight: 600;
 }
 
+.level-badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.level-badge--empty {
+  color: #8f959e;
+  background: #f5f6f8;
+  border-color: #e3e6ea;
+  font-weight: 500;
+}
+
 .status-cell {
   display: flex;
   align-items: center;
@@ -1119,7 +1133,7 @@ svg {
 
 .item-editor-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
   gap: 10px;
 }
 
@@ -1150,12 +1164,25 @@ svg {
   grid-column: 1 / -1;
 }
 
-.edit-field label {
+.edit-field > label,
+.edit-field .platform-selection-head > label {
   display: block;
   margin-bottom: 6px;
   color: #344054;
   font-size: 12px;
   font-weight: 600;
+}
+
+.level-check-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.level-check-grid .platform-check-option {
+  flex: 0 1 auto;
+  min-height: 36px;
+  padding: 7px 12px;
 }
 
 .platform-selection-head {
