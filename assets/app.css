@@ -82,6 +82,38 @@ svg {
   min-height: calc(100vh - 56px);
 }
 
+.admin-header-right .admin-product-doc-link {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  color: #4e5969;
+  background: #fff;
+  border: 1px solid #d9dee5;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.admin-header-right .admin-product-doc-link:hover {
+  color: #0f766e;
+  background: #e8f5f1;
+  border-color: #b7ddd5;
+}
+
+.admin-product-doc-link svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.admin-product-doc-label--compact {
+  display: none;
+}
+
 .admin-workspace .context-line {
   min-height: 24px;
   margin-bottom: 14px;
@@ -2075,6 +2107,21 @@ svg {
 }
 
 @media (max-width: 760px) {
+  .admin-header-right .admin-product-doc-link {
+    display: inline-flex;
+    gap: 4px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .admin-product-doc-label--full {
+    display: none;
+  }
+
+  .admin-product-doc-label--compact {
+    display: inline;
+  }
+
   .page-head {
     align-items: flex-start;
     flex-direction: column;
