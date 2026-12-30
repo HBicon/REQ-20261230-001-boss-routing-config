@@ -9,7 +9,11 @@
     { id: '26', name: '闪回月度一口价配置', type: '闪回', acquisitionForm: '下单时自动执行', priority: '1', enabled: true },
     { id: '32', name: '闪回日常一口价配置', type: '闪回', acquisitionForm: '下单时自动执行', priority: '1', enabled: true },
     { id: '34', name: '荣耀一口价前置配置', type: '荣耀', acquisitionForm: '下单时自动执行', priority: '1', enabled: false },
-    { id: '31', name: '荣耀新品一口价配置', type: '荣耀', acquisitionForm: '截标后展示获取入口', priority: '20000', enabled: true }
+    { id: '33', name: '闪回测试保价配置', type: '闪回', acquisitionForm: '下单时自动执行', priority: '1', enabled: false },
+    { id: '31', name: '荣耀新品一口价配置', type: '荣耀', acquisitionForm: '截标后展示获取入口', priority: '20000', enabled: true },
+    { id: '30', name: '荣耀直营测试配置', type: '荣耀', acquisitionForm: '截标后展示获取入口', priority: '1', enabled: false },
+    { id: '29', name: '华为直营一口价配置', type: '闪回', acquisitionForm: '截标后展示获取入口', priority: '1', enabled: false },
+    { id: '24', name: '荣耀首销兜底回收配置', type: '荣耀', acquisitionForm: '截标后展示获取入口', priority: '20000', enabled: false }
   ];
 
   const platformConfigs = [
