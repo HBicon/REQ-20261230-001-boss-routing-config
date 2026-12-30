@@ -207,8 +207,8 @@
 
   function priceChannelSourceText(id) {
     const source = findPriceChannelConfig(id);
-    if (!source) return '选项取自「竞价平台保价渠道配置」菜单的配置ID，当前为脱敏示例数据。';
-    return `来源：竞价平台保价渠道配置 · ${source.name} · 优先级 ${source.priority} · ${source.enabled ? '启用' : '停用'}`;
+    if (!source) return '选填；留空后列表显示「未配置」。选项取自「竞价平台保价渠道配置」菜单的配置ID，当前为脱敏示例数据。';
+    return `选填。来源：竞价平台保价渠道配置 · ${source.name} · 优先级 ${source.priority} · ${source.enabled ? '启用' : '停用'}`;
   }
 
   function iconSvg(name) {
@@ -359,13 +359,14 @@
     elements.tableBody.innerHTML = rows.map((config) => {
       const modelCount = distinctModelCount(config.items);
       const priceConfig = findPriceChannelConfig(config.groupId);
+      const groupIdLabel = priceConfig ? priceConfig.id : '未配置';
       const groupTitle = priceConfig
         ? `竞价平台保价渠道配置：${priceConfig.id} · ${priceConfig.name}`
-        : '待选择竞价平台保价渠道配置';
+        : '一口价配置组ID未配置';
       return `
         <tr data-config-id="${escapeHtml(config.id)}">
           <td>
-            <span class="group-id-cell"><span class="group-id-tag" title="${escapeHtml(groupTitle)}">${escapeHtml(config.groupId)}</span></span>
+            <span class="group-id-cell"><span class="group-id-tag" title="${escapeHtml(groupTitle)}">${escapeHtml(groupIdLabel)}</span></span>
           </td>
           <td>
             ${renderPlatformTags(config.platforms)}
@@ -387,7 +388,7 @@
               type="button"
               data-action="edit-config"
               data-id="${escapeHtml(config.id)}"
-              aria-label="编辑配置组 ${escapeHtml(config.groupId)}"
+              aria-label="编辑配置组 ${escapeHtml(groupIdLabel)}"
             >编辑</button>
           </td>
         </tr>
@@ -619,8 +620,8 @@
   function saveEditModal() {
     if (!state.editModal) return;
     const groupId = String(state.editModal.groupId || '').trim();
-    if (!findPriceChannelConfig(groupId)) {
-      state.editModal.validationError = '请选择一口价配置组ID。';
+    if (groupId && !findPriceChannelConfig(groupId)) {
+      state.editModal.validationError = '所选一口价配置组ID无效，请重新选择。';
       renderOverlay();
       focusFirstModalControl('#edit-group-id');
       return;
@@ -669,8 +670,8 @@
     const summaryId = document.getElementById('edit-summary-group-id');
     const summaryName = document.getElementById('edit-summary-group-name');
     if (help) help.textContent = priceChannelSourceText(state.editModal.groupId);
-    if (summaryId) summaryId.textContent = source ? source.id : '待选择';
-    if (summaryName) summaryName.textContent = source ? `${source.name} · ${source.type}` : '竞价平台保价渠道配置';
+    if (summaryId) summaryId.textContent = source ? source.id : '未配置';
+    if (summaryName) summaryName.textContent = source ? `${source.name} · ${source.type}` : '未选择来源配置';
   }
 
   function buildEditItemsMarkup() {
@@ -790,8 +791,8 @@
               </div>
               <div>
                 <span class="edit-summary-label">一口价配置组ID</span>
-                <strong id="edit-summary-group-id">${escapeHtml(priceConfig ? priceConfig.id : '待选择')}</strong>
-                <small id="edit-summary-group-name">${escapeHtml(priceConfig ? `${priceConfig.name} · ${priceConfig.type}` : '竞价平台保价渠道配置')}</small>
+                <strong id="edit-summary-group-id">${escapeHtml(priceConfig ? priceConfig.id : '未配置')}</strong>
+                <small id="edit-summary-group-name">${escapeHtml(priceConfig ? `${priceConfig.name} · ${priceConfig.type}` : '未选择来源配置')}</small>
               </div>
               <div>
                 <span class="edit-summary-label">分流机型数量</span>
@@ -802,10 +803,10 @@
             <div class="edit-identity-card">
               <div class="edit-form-grid">
                 <div class="edit-field edit-field--full">
-                  <label for="edit-group-id">一口价配置组ID <span class="required-mark">*</span></label>
+                  <label for="edit-group-id">一口价配置组ID（选填）</label>
                   <div class="select-wrap">
                     <select id="edit-group-id" name="groupId" aria-describedby="edit-group-id-source">
-                      <option value="">请选择竞价平台保价渠道配置</option>
+                      <option value="">不配置一口价配置组ID（选填）</option>
                       ${buildPriceChannelConfigOptions(state.editModal.groupId)}
                     </select>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
@@ -1243,7 +1244,7 @@
       state.configSequence += 1;
       config = {
         id: `config-${String(state.configSequence).padStart(3, '0')}`,
-        groupId: '待选择',
+        groupId: '',
         platforms,
         enabled: false,
         operator: '运营管理员',
