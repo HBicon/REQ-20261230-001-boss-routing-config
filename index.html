@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="BOSS 后台分流配置菜单交互原型：选择回收平台类型，按机型、内存与店员等级导入配置，并管理启用状态。"
+      content="BOSS 后台分流配置菜单交互原型：每行一条配置并支持关联多个回收平台，按机型、内存与店员等级导入数据，通过编辑维护配置项与启用状态。"
     />
     <title>分流配置｜闪回 BOSS</title>
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
@@ -57,7 +57,7 @@
         </nav>
 
         <div class="admin-sider-footer">
-          <div class="admin-sider-status"><span>原型版本</span><strong>v1.0</strong></div>
+          <div class="admin-sider-status"><span>原型版本</span><strong>v1.2</strong></div>
           <div class="admin-sider-status"><span>运行状态</span><strong><i aria-hidden="true"></i>静态演示</strong></div>
         </div>
       </aside>
@@ -100,7 +100,7 @@
           <div class="page-head routing-page-head">
             <div>
               <h1>分流配置</h1>
-              <p>选择回收平台类型，按机型、内存与店员等级维护分流通路；导入后的每条配置可独立启用或停用。</p>
+              <p>一条配置可关联多个回收平台，按机型、内存与店员等级导入数据；每行一条配置，点击编辑维护平台、配置项和启用状态。</p>
             </div>
             <div class="page-head-actions">
               <button class="button routing-secondary-button" type="button" data-action="download-template">
@@ -127,14 +127,14 @@
                 <path d="M12 10v6M12 7.2v.2" />
               </svg>
             </span>
-            <span>同一回收平台类型下，「机型 + 内存 + 店员等级」作为一条唯一配置。启用后参与分流；停用后保留配置但不生效。</span>
+            <span>每行代表一条分流配置，可同时关联多个回收平台。点击行内「编辑」后，可维护回收平台、一口价配置组ID、配置项和启用状态。</span>
           </div>
 
           <section class="card filter-card" aria-labelledby="filter-title">
             <div class="card-head card-head--compact">
               <div>
                 <h2 id="filter-title">筛选条件</h2>
-                <p>按平台类型、启用状态或设备与店员组合快速定位配置。</p>
+                <p>按回收平台、启用状态或平台与设备信息快速定位配置；配置关联多个平台时，命中任一平台即展示。</p>
               </div>
             </div>
             <form class="routing-filter" id="routing-filter">
@@ -166,12 +166,12 @@
                 </div>
               </div>
               <div class="filter-field filter-field--search">
-                <label for="filter-keyword">设备与店员</label>
+                <label for="filter-keyword">平台、设备与店员</label>
                 <input
                   id="filter-keyword"
                   name="keyword"
                   type="search"
-                  placeholder="搜索机型、内存或店员等级"
+                  placeholder="搜索平台、机型、内存或店员等级"
                   autocomplete="off"
                 />
               </div>
@@ -195,19 +195,20 @@
                 <p id="result-summary">共 0 条配置</p>
               </div>
               <div class="table-head-meta">
-                <span class="live-indicator"><i aria-hidden="true"></i>启用状态实时生效</span>
+                <span class="live-indicator"><i aria-hidden="true"></i>编辑保存后实时生效</span>
               </div>
             </div>
             <div class="table-scroll">
               <table class="data-table routing-table">
                 <thead>
                   <tr>
-                    <th>回收平台类型</th>
-                    <th>机型</th>
-                    <th>内存</th>
-                    <th>店员等级</th>
-                    <th>启用状态</th>
-                    <th>最近更新</th>
+                    <th>一口价配置组ID</th>
+                    <th>回收平台</th>
+                    <th>状态</th>
+                    <th>操作人</th>
+                    <th>操作时间</th>
+                    <th>分流机型数量</th>
+                    <th>操作</th>
                   </tr>
                 </thead>
                 <tbody id="config-tbody"></tbody>

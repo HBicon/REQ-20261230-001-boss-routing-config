@@ -1,78 +1,47 @@
 (() => {
   'use strict';
 
-  const configurations = [
+  const platformOptions = ['闪回买家', '独立回收商', '荣耀竞价平台'];
+  const clerkLevelOptions = ['A级', 'B级', 'C级'];
+
+  const platformConfigs = [
     {
-      id: 'cfg-001',
-      platform: '闪回买家',
-      model: 'iPhone 15 Pro',
-      memory: '256GB',
-      clerkLevel: 'A级',
+      id: 'config-001',
+      groupId: 'YJ-20261230-001',
+      platforms: ['闪回买家', '独立回收商'],
       enabled: true,
-      updatedAt: '2026-12-30 10:24'
+      operator: '陈敏',
+      updatedAt: '2026-12-30 10:24',
+      items: [
+        { id: 'item-001', model: 'iPhone 15 Pro', memory: '256GB', clerkLevel: 'A级' },
+        { id: 'item-002', model: 'iPhone 14 Pro', memory: '128GB', clerkLevel: 'A级' },
+        { id: 'item-003', model: '华为 Mate 60 Pro', memory: '512GB', clerkLevel: 'B级' }
+      ]
     },
     {
-      id: 'cfg-002',
-      platform: '闪回买家',
-      model: 'iPhone 14 Pro',
-      memory: '128GB',
-      clerkLevel: 'A级',
+      id: 'config-002',
+      groupId: 'YJ-20261230-002',
+      platforms: ['独立回收商', '荣耀竞价平台'],
       enabled: true,
-      updatedAt: '2026-12-30 09:52'
+      operator: '林浩',
+      updatedAt: '2026-12-29 16:40',
+      items: [
+        { id: 'item-004', model: '华为 Mate 60 Pro', memory: '256GB', clerkLevel: 'A级' },
+        { id: 'item-005', model: '荣耀 Magic6 Pro', memory: '512GB', clerkLevel: 'B级' },
+        { id: 'item-006', model: 'OPPO Find X7 Ultra', memory: '256GB', clerkLevel: 'C级' }
+      ]
     },
     {
-      id: 'cfg-003',
-      platform: '闪回买家',
-      model: '华为 Mate 60 Pro',
-      memory: '512GB',
-      clerkLevel: 'B级',
-      enabled: true,
-      updatedAt: '2026-12-29 18:16'
-    },
-    {
-      id: 'cfg-004',
-      platform: '独立回收商',
-      model: '华为 Mate 60 Pro',
-      memory: '256GB',
-      clerkLevel: 'A级',
-      enabled: true,
-      updatedAt: '2026-12-29 16:40'
-    },
-    {
-      id: 'cfg-005',
-      platform: '独立回收商',
-      model: '荣耀 Magic6 Pro',
-      memory: '512GB',
-      clerkLevel: 'B级',
+      id: 'config-003',
+      groupId: 'YJ-20261230-003',
+      platforms: ['荣耀竞价平台'],
       enabled: false,
-      updatedAt: '2026-12-29 14:08'
-    },
-    {
-      id: 'cfg-006',
-      platform: '荣耀竞价平台',
-      model: '荣耀 Magic6',
-      memory: '256GB',
-      clerkLevel: 'A级',
-      enabled: true,
-      updatedAt: '2026-12-28 17:35'
-    },
-    {
-      id: 'cfg-007',
-      platform: '荣耀竞价平台',
-      model: '小米 14 Ultra',
-      memory: '512GB',
-      clerkLevel: 'B级',
-      enabled: true,
-      updatedAt: '2026-12-28 11:20'
-    },
-    {
-      id: 'cfg-008',
-      platform: '独立回收商',
-      model: 'OPPO Find X7 Ultra',
-      memory: '256GB',
-      clerkLevel: 'C级',
-      enabled: false,
-      updatedAt: '2026-12-27 19:02'
+      operator: '周宁',
+      updatedAt: '2026-12-28 17:35',
+      items: [
+        { id: 'item-007', model: '荣耀 Magic6', memory: '256GB', clerkLevel: 'A级' },
+        { id: 'item-008', model: '小米 14 Ultra', memory: '512GB', clerkLevel: 'B级' }
+      ]
     }
   ];
 
@@ -90,9 +59,11 @@
       status: '',
       keyword: ''
     },
-    modal: null,
+    importModal: null,
+    editModal: null,
     lastFocus: null,
-    sequence: 9
+    configSequence: 3,
+    itemSequence: 8
   };
 
   const elements = {
@@ -121,14 +92,53 @@
     return String(value || '').trim().toLowerCase();
   }
 
-  function configurationKey(platform, row) {
-    return [platform, row.model, row.memory, row.clerkLevel].map(normalize).join('|');
+  function itemKey(item) {
+    return [item.model, item.memory, item.clerkLevel].map(normalize).join('|');
   }
 
   function platformBadgeClass(platform) {
     if (platform === '独立回收商') return 'platform-badge platform-badge--independent';
     if (platform === '荣耀竞价平台') return 'platform-badge platform-badge--honor';
     return 'platform-badge';
+  }
+
+  function normalizePlatformSelection(platforms) {
+    const selected = new Set((Array.isArray(platforms) ? platforms : [platforms]).map(normalize));
+    return platformOptions.filter((platform) => selected.has(normalize(platform)));
+  }
+
+  function platformSetKey(platforms) {
+    return normalizePlatformSelection(platforms).map(normalize).sort().join('|');
+  }
+
+  function renderPlatformTags(platforms) {
+    const selected = normalizePlatformSelection(platforms);
+    return `
+      <div class="platform-tag-list" aria-label="关联回收平台：${escapeHtml(selected.join('、'))}">
+        ${selected.map((platform) => `
+          <span class="${platformBadgeClass(platform)}"><i aria-hidden="true"></i>${escapeHtml(platform)}</span>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function buildPlatformOptions(selectedPlatforms, inputName, disabled = false) {
+    const selected = new Set(normalizePlatformSelection(selectedPlatforms).map(normalize));
+    return platformOptions.map((platform) => {
+      const checked = selected.has(normalize(platform));
+      return `
+        <label class="platform-check-option${checked ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}">
+          <input
+            type="checkbox"
+            name="${escapeHtml(inputName)}"
+            value="${escapeHtml(platform)}"
+            ${checked ? 'checked' : ''}
+            ${disabled ? 'disabled' : ''}
+          />
+          <span>${escapeHtml(platform)}</span>
+        </label>
+      `;
+    }).join('');
   }
 
   function iconSvg(name) {
@@ -157,42 +167,60 @@
     }, 2800);
   }
 
+  function distinctModelCount(items) {
+    return new Set(items.map((item) => normalize(item.model)).filter(Boolean)).size;
+  }
+
+  function findPlatformConfig(id) {
+    return platformConfigs.find((config) => config.id === id);
+  }
+
+  function findPlatformConfigByPlatformSet(platforms) {
+    const key = platformSetKey(platforms);
+    if (!key) return null;
+    return platformConfigs.find((config) => platformSetKey(config.platforms) === key);
+  }
+
   function renderSummary() {
-    const total = configurations.length;
-    const enabled = configurations.filter((item) => item.enabled).length;
-    const disabled = total - enabled;
-    const platforms = new Set(configurations.map((item) => item.platform)).size;
+    const enabled = platformConfigs.filter((config) => config.enabled).length;
+    const totalItems = platformConfigs.reduce((total, config) => total + config.items.length, 0);
+    const uniqueModels = new Set(
+      platformConfigs.flatMap((config) => config.items.map((item) => normalize(item.model)))
+    ).size;
+    const coveredPlatforms = new Set(
+      platformConfigs.flatMap((config) => config.platforms.map((platform) => normalize(platform)))
+    ).size;
     const cards = [
       {
         className: '',
-        label: '配置总数',
-        value: total,
-        unit: '条',
-        foot: '机型、内存与店员等级组合',
+        label: '配置组',
+        value: platformConfigs.length,
+        unit: '组',
+        foot: `共覆盖 ${coveredPlatforms} 个回收平台`,
         icon: iconSvg('list')
       },
       {
         className: ' is-enabled',
         label: '已启用',
         value: enabled,
-        unit: '条',
+        unit: '组',
         foot: '当前参与订单分流',
         icon: iconSvg('check')
       },
       {
         className: ' is-disabled',
         label: '未启用',
-        value: disabled,
-        unit: '条',
+        value: platformConfigs.length - enabled,
+        unit: '组',
         foot: '保留配置但不生效',
         icon: iconSvg('pause')
       },
       {
         className: ' is-platforms',
-        label: '覆盖平台',
-        value: platforms,
-        unit: '类',
-        foot: '回收平台类型数量',
+        label: '分流机型',
+        value: uniqueModels,
+        unit: '款',
+        foot: `共 ${totalItems} 项机型容量等级配置`,
         icon: iconSvg('layers')
       }
     ];
@@ -214,13 +242,15 @@
     const status = state.filters.status;
     const keyword = normalize(state.filters.keyword);
 
-    return configurations.filter((item) => {
-      if (platform && normalize(item.platform) !== platform) return false;
-      if (status === 'enabled' && !item.enabled) return false;
-      if (status === 'disabled' && item.enabled) return false;
+    return platformConfigs.filter((config) => {
+      if (platform && !config.platforms.some((item) => normalize(item) === platform)) return false;
+      if (status === 'enabled' && !config.enabled) return false;
+      if (status === 'disabled' && config.enabled) return false;
       if (keyword) {
-        const haystack = normalize(`${item.model} ${item.memory} ${item.clerkLevel}`);
-        if (!haystack.includes(keyword)) return false;
+        const itemText = config.items
+          .map((item) => `${item.model} ${item.memory} ${item.clerkLevel}`)
+          .join(' ');
+        if (!normalize(`${config.platforms.join(' ')} ${itemText}`).includes(keyword)) return false;
       }
       return true;
     });
@@ -233,7 +263,7 @@
   function buildEmptyRow() {
     return `
       <tr>
-        <td class="empty-cell" colspan="6">
+        <td class="empty-cell" colspan="7">
           <div class="empty-state">
             <span class="empty-state-icon" aria-hidden="true">${iconSvg('search')}</span>
             <strong>没有匹配的分流配置</strong>
@@ -247,7 +277,7 @@
 
   function renderTable() {
     const rows = getFilteredConfigurations();
-    const filteredSuffix = hasActiveFilters() ? `（全部 ${configurations.length} 条）` : '';
+    const filteredSuffix = hasActiveFilters() ? `（全部 ${platformConfigs.length} 条）` : '';
     elements.resultSummary.textContent = `共 ${rows.length} 条配置${filteredSuffix}`;
     elements.tableCount.textContent = `共 ${rows.length} 条`;
 
@@ -256,33 +286,35 @@
       return;
     }
 
-    elements.tableBody.innerHTML = rows.map((item) => {
-      const rowLabel = `${item.platform} ${item.model} ${item.memory} ${item.clerkLevel}`;
+    elements.tableBody.innerHTML = rows.map((config) => {
+      const modelCount = distinctModelCount(config.items);
       return `
-        <tr data-config-id="${escapeHtml(item.id)}">
+        <tr data-config-id="${escapeHtml(config.id)}">
           <td>
-            <span class="${platformBadgeClass(item.platform)}"><i aria-hidden="true"></i>${escapeHtml(item.platform)}</span>
-          </td>
-          <td><span class="model-name">${escapeHtml(item.model)}</span></td>
-          <td><span class="memory-chip">${escapeHtml(item.memory)}</span></td>
-          <td><span class="level-badge">${escapeHtml(item.clerkLevel)}</span></td>
-          <td>
-            <div class="status-cell">
-              <button
-                class="routing-switch${item.enabled ? ' is-on' : ''}"
-                type="button"
-                role="switch"
-                aria-checked="${item.enabled ? 'true' : 'false'}"
-                aria-label="${escapeHtml(rowLabel)}分流配置${item.enabled ? '已启用，点击停用' : '未启用，点击启用'}"
-                data-action="toggle-config"
-                data-id="${escapeHtml(item.id)}"
-              ></button>
-              <span class="status-copy${item.enabled ? ' is-on' : ''}">${item.enabled ? '已启用' : '未启用'}</span>
-            </div>
+            <span class="group-id-cell"><span class="group-id-tag">${escapeHtml(config.groupId)}</span></span>
           </td>
           <td>
-            <span class="update-time">${escapeHtml(item.updatedAt)}</span>
-            ${item.updatedAt === '刚刚' ? '<span class="update-time-note">本次演示操作</span>' : ''}
+            ${renderPlatformTags(config.platforms)}
+          </td>
+          <td>
+            <span class="status-pill${config.enabled ? ' is-on' : ''}"><i aria-hidden="true"></i>${config.enabled ? '已启用' : '未启用'}</span>
+          </td>
+          <td><span class="operator-name">${escapeHtml(config.operator)}</span></td>
+          <td>
+            <span class="update-time">${escapeHtml(config.updatedAt)}</span>
+            ${config.updatedAt === '刚刚' ? '<span class="update-time-note">本次演示操作</span>' : ''}
+          </td>
+          <td>
+            <span class="model-count-cell"><strong>${modelCount}</strong><span>款</span><small>共 ${config.items.length} 项配置</small></span>
+          </td>
+          <td>
+            <button
+              class="row-action"
+              type="button"
+              data-action="edit-config"
+              data-id="${escapeHtml(config.id)}"
+              aria-label="编辑配置组 ${escapeHtml(config.groupId)}"
+            >编辑</button>
           </td>
         </tr>
       `;
@@ -312,58 +344,427 @@
     renderTable();
   }
 
-  function openImportModal() {
-    state.lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    state.modal = {
-      platform: state.filters.platform || '',
+  function rememberFocus() {
+    if (!state.importModal && !state.editModal) {
+      state.lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+  }
+
+  function restoreFocus() {
+    if (state.importModal || state.editModal) return;
+    document.body.classList.remove('modal-open');
+    if (state.lastFocus && state.lastFocus.isConnected) state.lastFocus.focus();
+    state.lastFocus = null;
+  }
+
+  function focusFirstModalControl(selector) {
+    window.requestAnimationFrame(() => {
+      const target = selector ? document.querySelector(selector) : elements.overlayRoot.querySelector('.modal-close');
+      if (target) target.focus();
+    });
+  }
+
+  function renderOverlay() {
+    if (state.importModal) {
+      elements.overlayRoot.innerHTML = buildImportModalMarkup();
+      document.body.classList.add('modal-open');
+      return;
+    }
+    if (state.editModal) {
+      elements.overlayRoot.innerHTML = buildEditModalMarkup();
+      document.body.classList.add('modal-open');
+      return;
+    }
+    elements.overlayRoot.innerHTML = '';
+    restoreFocus();
+  }
+
+  function openEditModal(configId) {
+    const config = findPlatformConfig(configId);
+    if (!config) return;
+    rememberFocus();
+    state.editModal = {
+      configId: config.id,
+      groupId: config.groupId,
+      platforms: normalizePlatformSelection(config.platforms),
+      enabled: config.enabled,
+      items: config.items.map((item) => ({ ...item })),
+      itemEditor: null,
+      validationError: ''
+    };
+    state.importModal = null;
+    renderOverlay();
+    focusFirstModalControl('.edit-modal .modal-close');
+  }
+
+  function closeEditModal(options = {}) {
+    const { restore = true } = options;
+    state.editModal = null;
+    if (state.importModal) {
+      renderOverlay();
+      return;
+    }
+    renderOverlay();
+    if (!restore) state.lastFocus = null;
+  }
+
+  function openImportModal(presetPlatforms = [], options = {}) {
+    const { fromEdit = false } = options;
+    rememberFocus();
+    state.importModal = {
+      platforms: normalizePlatformSelection(presetPlatforms),
       fileName: '',
       fileSize: 0,
       rawRows: [],
       loaded: false,
-      platformError: ''
+      platformError: '',
+      fromEdit
     };
-    renderImportModal();
-    document.body.classList.add('modal-open');
-    window.requestAnimationFrame(() => {
-      const platformField = document.getElementById('import-platform');
-      if (platformField) platformField.focus();
-    });
+    renderOverlay();
+    focusFirstModalControl(state.importModal.fromEdit ? '.import-modal .modal-close' : 'input[name="import-platform"]');
   }
 
-  function closeImportModal(options = {}) {
-    const { restoreFocus = true } = options;
-    elements.overlayRoot.innerHTML = '';
-    document.body.classList.remove('modal-open');
-    state.modal = null;
-    if (restoreFocus && state.lastFocus && state.lastFocus.isConnected) {
-      state.lastFocus.focus();
+  function closeImportModal() {
+    state.importModal = null;
+    renderOverlay();
+  }
+
+  function validateEditDraft() {
+    if (!state.editModal) return '';
+    if (state.editModal.platforms.length === 0) {
+      return '请至少选择 1 个回收平台。';
     }
-    state.lastFocus = null;
+    if (state.editModal.enabled && state.editModal.items.length === 0) {
+      return '启用分流配置前，请至少添加 1 条「机型 + 内存 + 店员等级」配置项。';
+    }
+    const keys = new Set();
+    for (const item of state.editModal.items) {
+      const key = itemKey(item);
+      if (keys.has(key)) return `配置项「${item.model} / ${item.memory} / ${item.clerkLevel}」重复。`;
+      keys.add(key);
+    }
+    return '';
   }
 
-  function analyzeImportRows(rawRows, platform) {
-    const existingKeys = new Set(
-      configurations
-        .filter((item) => item.platform === platform)
-        .map((item) => configurationKey(platform, item))
-    );
+  function startItemEditor(itemId = '') {
+    if (!state.editModal) return;
+    const existing = itemId ? state.editModal.items.find((item) => item.id === itemId) : null;
+    state.editModal.itemEditor = {
+      itemId: existing ? existing.id : '',
+      model: existing ? existing.model : '',
+      memory: existing ? existing.memory : '',
+      clerkLevel: existing ? existing.clerkLevel : clerkLevelOptions[0],
+      error: ''
+    };
+    state.editModal.validationError = '';
+    renderOverlay();
+    focusFirstModalControl('#item-model');
+  }
+
+  function cancelItemEditor() {
+    if (!state.editModal) return;
+    state.editModal.itemEditor = null;
+    renderOverlay();
+  }
+
+  function saveItemEditor() {
+    if (!state.editModal || !state.editModal.itemEditor) return;
+    const editor = state.editModal.itemEditor;
+    const model = editor.model.trim();
+    const memory = editor.memory.trim();
+    const clerkLevel = editor.clerkLevel.trim();
+    if (!model || !memory || !clerkLevel) {
+      editor.error = '请完整填写机型、内存和店员等级。';
+      renderOverlay();
+      focusFirstModalControl(!model ? '#item-model' : !memory ? '#item-memory' : '#item-clerk-level');
+      return;
+    }
+
+    const nextItem = { model, memory, clerkLevel };
+    const duplicate = state.editModal.items.some((item) => (
+      item.id !== editor.itemId && itemKey(item) === itemKey(nextItem)
+    ));
+    if (duplicate) {
+      editor.error = '该「机型 + 内存 + 店员等级」配置项已存在。';
+      renderOverlay();
+      focusFirstModalControl('#item-model');
+      return;
+    }
+
+    if (editor.itemId) {
+      const target = state.editModal.items.find((item) => item.id === editor.itemId);
+      if (target) Object.assign(target, nextItem);
+    } else {
+      state.itemSequence += 1;
+      state.editModal.items.push({
+        id: `item-${String(state.itemSequence).padStart(3, '0')}`,
+        ...nextItem
+      });
+    }
+    state.editModal.itemEditor = null;
+    state.editModal.validationError = '';
+    renderOverlay();
+  }
+
+  function removeDraftItem(itemId) {
+    if (!state.editModal) return;
+    state.editModal.items = state.editModal.items.filter((item) => item.id !== itemId);
+    if (state.editModal.itemEditor && state.editModal.itemEditor.itemId === itemId) {
+      state.editModal.itemEditor = null;
+    }
+    state.editModal.validationError = '';
+    renderOverlay();
+    showToast('配置项已从当前编辑内容移除，保存配置后生效');
+  }
+
+  function saveEditModal() {
+    if (!state.editModal) return;
+    const groupId = String(state.editModal.groupId || '').trim();
+    if (!groupId) {
+      state.editModal.validationError = '请填写一口价配置组ID。';
+      renderOverlay();
+      focusFirstModalControl('#edit-group-id');
+      return;
+    }
+    const error = validateEditDraft();
+    if (error) {
+      state.editModal.validationError = error;
+      renderOverlay();
+      return;
+    }
+    const config = findPlatformConfig(state.editModal.configId);
+    if (!config) return;
+    config.groupId = groupId;
+    config.platforms = normalizePlatformSelection(state.editModal.platforms);
+    config.enabled = state.editModal.enabled;
+    config.items = state.editModal.items.map((item) => ({ ...item }));
+    config.operator = '运营管理员';
+    config.updatedAt = '刚刚';
+    const platformCount = config.platforms.length;
+    const stateText = config.enabled ? '已启用' : '未启用';
+    closeEditModal();
+    renderAll();
+    showToast(`配置组已保存，关联 ${platformCount} 个平台，当前${stateText}`);
+  }
+
+  function updateEditPlatformSummary() {
+    if (!state.editModal) return;
+    const platforms = normalizePlatformSelection(state.editModal.platforms);
+    const count = document.getElementById('edit-platform-count');
+    const summaryValue = document.getElementById('edit-summary-platforms');
+    const summaryNames = document.getElementById('edit-summary-platform-names');
+    if (count) count.textContent = `已选 ${platforms.length} 个`;
+    if (summaryValue) summaryValue.textContent = `${platforms.length} 个平台`;
+    if (summaryNames) summaryNames.textContent = platforms.length > 0 ? platforms.join('、') : '未选择平台';
+  }
+
+  function buildEditItemsMarkup() {
+    if (!state.editModal) return '';
+    const items = state.editModal.items;
+    const rows = items.length > 0
+      ? items.map((item) => `
+          <tr data-item-id="${escapeHtml(item.id)}">
+            <td><span class="model-name">${escapeHtml(item.model)}</span></td>
+            <td><span class="memory-chip">${escapeHtml(item.memory)}</span></td>
+            <td><span class="level-badge">${escapeHtml(item.clerkLevel)}</span></td>
+            <td>
+              <div class="item-row-actions">
+                <button class="item-action" type="button" data-action="edit-item" data-id="${escapeHtml(item.id)}">编辑</button>
+                <button class="item-action item-action--danger" type="button" data-action="remove-item" data-id="${escapeHtml(item.id)}">移除</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')
+      : `
+          <tr>
+            <td class="edit-empty-cell" colspan="4">
+              <strong>暂无配置项</strong>
+              <span>可通过「新增配置项」手工添加，或通过「导入配置项」批量导入。</span>
+            </td>
+          </tr>
+        `;
+
+    return `
+      <div class="edit-items-table-wrap">
+        <table class="edit-items-table">
+          <thead>
+            <tr><th>机型</th><th>内存</th><th>店员等级</th><th>操作</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function buildItemEditorMarkup() {
+    if (!state.editModal || !state.editModal.itemEditor) return '';
+    const editor = state.editModal.itemEditor;
+    const title = editor.itemId ? '编辑配置项' : '新增配置项';
+    return `
+      <form class="item-editor" id="item-editor-form">
+        <div class="item-editor-head">
+          <strong>${title}</strong>
+          <span>同一配置组内，机型、内存与店员等级组合不可重复。</span>
+        </div>
+        <div class="item-editor-grid">
+          <div class="edit-field">
+            <label for="item-model">机型 <span class="required-mark">*</span></label>
+            <input id="item-model" name="model" type="text" value="${escapeHtml(editor.model)}" placeholder="例如：iPhone 15 Pro" autocomplete="off" />
+          </div>
+          <div class="edit-field">
+            <label for="item-memory">内存 <span class="required-mark">*</span></label>
+            <input id="item-memory" name="memory" type="text" value="${escapeHtml(editor.memory)}" placeholder="例如：256GB" autocomplete="off" />
+          </div>
+          <div class="edit-field">
+            <label for="item-clerk-level">店员等级 <span class="required-mark">*</span></label>
+            <div class="select-wrap">
+              <select id="item-clerk-level" name="clerkLevel">
+                ${clerkLevelOptions.map((level) => `<option value="${level}"${editor.clerkLevel === level ? ' selected' : ''}>${level}</option>`).join('')}
+              </select>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+            </div>
+          </div>
+        </div>
+        <p class="field-error${editor.error ? ' is-visible' : ''}" id="item-editor-error">${escapeHtml(editor.error)}</p>
+        <div class="item-editor-actions">
+          <button class="button routing-secondary-button" type="button" data-action="cancel-item-editor">取消</button>
+          <button class="button routing-primary-button" type="submit">${editor.itemId ? '保存配置项' : '添加配置项'}</button>
+        </div>
+      </form>
+    `;
+  }
+
+  function buildEditModalMarkup() {
+    if (!state.editModal) return '';
+    const config = findPlatformConfig(state.editModal.configId);
+    if (!config) return '';
+    const modelCount = distinctModelCount(state.editModal.items);
+    const platforms = normalizePlatformSelection(state.editModal.platforms);
+    return `
+      <div class="modal-backdrop" data-action="modal-backdrop">
+        <section class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+          <header class="modal-head">
+            <div>
+              <h2 id="edit-modal-title">编辑分流配置</h2>
+              <p>一条配置可关联多个回收平台，并共用同一组「机型 + 内存 + 店员等级」配置项。</p>
+            </div>
+            <button class="modal-close" type="button" aria-label="关闭编辑弹窗" data-action="close-edit-modal">×</button>
+          </header>
+
+          <div class="modal-body">
+            <div class="edit-platform-summary">
+              <div>
+                <span class="edit-summary-label">回收平台</span>
+                <strong id="edit-summary-platforms">${platforms.length} 个平台</strong>
+                <small id="edit-summary-platform-names">${escapeHtml(platforms.length > 0 ? platforms.join('、') : '未选择平台')}</small>
+              </div>
+              <div>
+                <span class="edit-summary-label">一口价配置组ID</span>
+                <strong>${escapeHtml(state.editModal.groupId || '未配置')}</strong>
+              </div>
+              <div>
+                <span class="edit-summary-label">分流机型数量</span>
+                <strong>${modelCount} 款</strong>
+              </div>
+            </div>
+
+            <div class="edit-identity-card">
+              <div class="edit-form-grid">
+                <div class="edit-field edit-field--full">
+                  <label for="edit-group-id">一口价配置组ID <span class="required-mark">*</span></label>
+                  <input
+                    id="edit-group-id"
+                    name="groupId"
+                    type="text"
+                    value="${escapeHtml(state.editModal.groupId || '')}"
+                    placeholder="请输入一口价配置组ID"
+                    autocomplete="off"
+                  />
+                  <p class="field-help">该分流配置关联的一口价配置组标识。</p>
+                </div>
+                <div class="edit-field edit-field--full">
+                  <div class="platform-selection-head">
+                    <label>回收平台 <span class="required-mark">*</span></label>
+                    <span class="platform-selection-count" id="edit-platform-count">已选 ${platforms.length} 个</span>
+                  </div>
+                  <div class="platform-check-grid" role="group" aria-label="选择回收平台">
+                    ${buildPlatformOptions(platforms, 'edit-platform')}
+                  </div>
+                  <p class="field-help">可同时选择多个回收平台；同一配置组下的平台共用下方配置项和启用状态。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="config-toggle-card">
+              <div class="config-toggle-copy">
+                <strong>启用状态</strong>
+                <span>开启后该配置组下的回收平台参与订单分流；关闭后保留配置但不生效。</span>
+              </div>
+              <div class="edit-status-control">
+                <button
+                  class="routing-switch${state.editModal.enabled ? ' is-on' : ''}"
+                  type="button"
+                  role="switch"
+                  aria-checked="${state.editModal.enabled ? 'true' : 'false'}"
+                  aria-label="配置组分流启用状态"
+                  data-action="toggle-edit-status"
+                ></button>
+                <span class="status-copy${state.editModal.enabled ? ' is-on' : ''}">${state.editModal.enabled ? '已启用' : '未启用'}</span>
+              </div>
+            </div>
+
+            <div class="edit-config-section">
+              <div class="edit-items-head">
+                <div>
+                  <h3 class="edit-section-title">配置项</h3>
+                  <p class="edit-section-desc">按「机型 + 内存 + 店员等级」维护当前配置组的分流范围。</p>
+                </div>
+                <div class="edit-items-actions">
+                  <button class="button routing-secondary-button" type="button" data-action="add-item">新增配置项</button>
+                  <button class="button routing-secondary-button" type="button" data-action="import-edit-items">导入配置项</button>
+                </div>
+              </div>
+              ${buildEditItemsMarkup()}
+              ${buildItemEditorMarkup()}
+            </div>
+            <p class="edit-validation${state.editModal.validationError ? ' is-visible' : ''}" id="edit-validation">${escapeHtml(state.editModal.validationError)}</p>
+          </div>
+
+          <footer class="modal-foot">
+            <span class="modal-foot-note">保存后更新操作人为「运营管理员」及操作时间；平台、状态与配置项一起生效。</span>
+            <div class="modal-foot-actions">
+              <button class="button routing-secondary-button" type="button" data-action="close-edit-modal">取消</button>
+              <button class="button routing-primary-button" type="button" data-action="save-edit-config">保存配置</button>
+            </div>
+          </footer>
+        </section>
+      </div>
+    `;
+  }
+
+  function analyzeImportRows(rawRows, platforms, fromEdit = false) {
+    const selectedPlatforms = normalizePlatformSelection(platforms);
+    const existingItems = fromEdit && state.editModal
+      ? state.editModal.items
+      : (findPlatformConfigByPlatformSet(selectedPlatforms)?.items || []);
+    const existingKeys = new Set(existingItems.map((item) => itemKey(item)));
 
     return rawRows.map((row, index) => {
       const model = String(row.model || '').trim();
       const memory = String(row.memory || '').trim();
       const clerkLevel = String(row.clerkLevel || '').trim();
       const normalizedRow = { model, memory, clerkLevel };
-      let errors = [];
+      const errors = [];
       if (!model) errors.push('缺少机型');
       if (!memory) errors.push('缺少内存');
       if (!clerkLevel) errors.push('缺少店员等级');
 
-      if (!platform) {
+      if (!fromEdit && selectedPlatforms.length === 0) {
         return {
           index: index + 1,
           ...normalizedRow,
           status: 'error',
-          resultText: '待选择平台',
+          resultText: '待选择回收平台',
           errors
         };
       }
@@ -378,7 +779,7 @@
         };
       }
 
-      const key = configurationKey(platform, normalizedRow);
+      const key = itemKey(normalizedRow);
       if (existingKeys.has(key)) {
         return {
           index: index + 1,
@@ -401,17 +802,26 @@
   }
 
   function importAnalysis() {
-    if (!state.modal) return [];
-    return analyzeImportRows(state.modal.rawRows, state.modal.platform);
+    if (!state.importModal) return [];
+    return analyzeImportRows(
+      state.importModal.rawRows,
+      state.importModal.platforms,
+      state.importModal.fromEdit
+    );
   }
 
   function buildPreviewMarkup() {
-    if (!state.modal || !state.modal.loaded) return '';
+    if (!state.importModal || !state.importModal.loaded) return '';
     const analysis = importAnalysis();
     const validCount = analysis.filter((row) => row.status === 'ok').length;
     const duplicateCount = analysis.filter((row) => row.status === 'warn').length;
     const invalidCount = analysis.filter((row) => row.status === 'error').length;
-    const resultLabel = state.modal.platform ? '导入预览' : '导入预览（待选择平台）';
+    const platformReady = state.importModal.fromEdit || state.importModal.platforms.length > 0;
+    const resultLabel = !platformReady
+      ? '导入预览（待选择平台）'
+      : state.importModal.fromEdit
+        ? '导入预览（追加到当前配置组）'
+        : `导入预览（关联 ${state.importModal.platforms.length} 个平台）`;
 
     const rowsMarkup = analysis.map((row) => {
       const cssClass = row.status === 'ok' ? 'is-ok' : row.status === 'warn' ? 'is-warn' : 'is-error';
@@ -449,60 +859,59 @@
     `;
   }
 
-  function updateModalPreview() {
-    if (!state.modal) return;
+  function updateImportPreview() {
+    if (!state.importModal) return;
     const previewSlot = document.getElementById('import-preview-slot');
     const confirmButton = document.getElementById('confirm-import');
     if (previewSlot) previewSlot.innerHTML = buildPreviewMarkup();
     if (confirmButton) {
       const validCount = importAnalysis().filter((row) => row.status === 'ok').length;
-      confirmButton.disabled = !state.modal.platform || validCount === 0;
+      const platformReady = state.importModal.fromEdit || state.importModal.platforms.length > 0;
+      confirmButton.disabled = !platformReady || validCount === 0;
       confirmButton.textContent = validCount > 0 ? `确认导入 ${validCount} 条` : '确认导入';
     }
   }
 
-  function renderImportModal() {
-    if (!state.modal) return;
-    const modal = state.modal;
+  function buildImportModalMarkup() {
+    if (!state.importModal) return '';
+    const modal = state.importModal;
     const analysis = modal.loaded ? importAnalysis() : [];
     const validCount = analysis.filter((row) => row.status === 'ok').length;
     const stepUploadDone = modal.loaded;
-    const stepPreviewDone = modal.loaded && Boolean(modal.platform);
+    const platformReady = modal.fromEdit || modal.platforms.length > 0;
+    const stepPreviewDone = modal.loaded && platformReady;
     const fileSizeLabel = modal.fileSize > 0
       ? `${Math.max(1, Math.round(modal.fileSize / 1024))} KB`
       : '演示预览数据';
 
-    elements.overlayRoot.innerHTML = `
+    return `
       <div class="modal-backdrop" data-action="modal-backdrop">
         <section class="modal import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
           <header class="modal-head">
             <div>
-              <h2 id="import-modal-title">导入分流配置</h2>
-              <p>选择回收平台类型，再导入包含机型、内存与店员等级的配置数据。</p>
+              <h2 id="import-modal-title">${modal.fromEdit ? '导入配置项' : '导入分流配置'}</h2>
+              <p>${modal.fromEdit ? '向当前配置组追加「机型 + 内存 + 店员等级」配置项，保存配置后生效。' : '可选择多个回收平台，再导入包含机型、内存与店员等级的配置数据。'}</p>
             </div>
-            <button class="modal-close" type="button" aria-label="关闭导入弹窗" data-action="close-modal">×</button>
+            <button class="modal-close" type="button" aria-label="关闭导入弹窗" data-action="close-import-modal">×</button>
           </header>
 
           <div class="modal-body">
             <div class="import-stepper" aria-label="导入步骤">
-              <div class="import-step is-active"><i>1</i><span>选择回收平台类型</span></div>
+              <div class="import-step is-active"><i>1</i><span>${modal.fromEdit ? '确认当前配置组' : '选择回收平台（可多选）'}</span></div>
               <div class="import-step${stepUploadDone ? ' is-done' : ''}"><i>2</i><span>上传分流数据文件</span></div>
               <div class="import-step${stepPreviewDone ? ' is-done' : ''}"><i>3</i><span>校验并确认导入</span></div>
             </div>
 
             <div class="import-section">
               <div class="modal-field">
-                <label for="import-platform">回收平台类型 <span class="required-mark">*</span></label>
-                <div class="select-wrap">
-                  <select id="import-platform" aria-describedby="import-platform-help">
-                    <option value="">请选择回收平台类型</option>
-                    <option value="闪回买家"${modal.platform === '闪回买家' ? ' selected' : ''}>闪回买家</option>
-                    <option value="独立回收商"${modal.platform === '独立回收商' ? ' selected' : ''}>独立回收商</option>
-                    <option value="荣耀竞价平台"${modal.platform === '荣耀竞价平台' ? ' selected' : ''}>荣耀竞价平台</option>
-                  </select>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m7 9 5 5 5-5" /></svg>
+                <div class="platform-selection-head">
+                  <label>${modal.fromEdit ? '当前配置组关联平台' : '回收平台类型'} ${modal.fromEdit ? '' : '<span class="required-mark">*</span>'}</label>
+                  <span class="platform-selection-count" id="import-platform-count">已选 ${modal.platforms.length} 个</span>
                 </div>
-                <p class="field-help" id="import-platform-help">本次导入的配置统一归入所选回收平台类型。</p>
+                <div class="platform-check-grid" role="group" aria-label="选择回收平台" aria-describedby="import-platform-help">
+                  ${buildPlatformOptions(modal.platforms, 'import-platform', modal.fromEdit)}
+                </div>
+                <p class="field-help" id="import-platform-help">${modal.fromEdit ? '导入的配置项只会追加到当前编辑草稿，点击「保存配置」后生效。' : '相同平台组合已有配置时追加到该配置组；未匹配时新建配置组。'}</p>
                 <p class="field-error${modal.platformError ? ' is-visible' : ''}" id="import-platform-error">${escapeHtml(modal.platformError)}</p>
               </div>
             </div>
@@ -512,7 +921,7 @@
               <div class="template-panel">
                 <div class="template-meta">
                   <strong>分流配置导入模板</strong>
-                  <span>每行对应一条分流配置，三列均为必填。</span>
+                  <span>每行对应一条配置项，三列均为必填。</span>
                   <div class="column-chips">
                     <span class="column-chip">机型</span>
                     <span class="column-chip">内存</span>
@@ -551,15 +960,15 @@
           </div>
 
           <footer class="modal-foot">
-            <span class="modal-foot-note">重复的「机型 + 内存 + 店员等级」组合将跳过，不覆盖原配置。</span>
+            <span class="modal-foot-note">${modal.fromEdit ? '重复的「机型 + 内存 + 店员等级」配置项将跳过，导入内容仅在保存配置后生效。' : '重复的「机型 + 内存 + 店员等级」配置项将跳过，其余数据按所选平台组合归入配置组。'}</span>
             <div class="modal-foot-actions">
-              <button class="button routing-secondary-button" type="button" data-action="close-modal">取消</button>
+              <button class="button routing-secondary-button" type="button" data-action="close-import-modal">取消</button>
               <button
                 class="button routing-primary-button"
                 id="confirm-import"
                 type="button"
                 data-action="confirm-import"
-                ${!modal.platform || validCount === 0 ? 'disabled' : ''}
+                ${!platformReady || validCount === 0 ? 'disabled' : ''}
               >${validCount > 0 ? `确认导入 ${validCount} 条` : '确认导入'}</button>
             </div>
           </footer>
@@ -574,12 +983,12 @@
   }
 
   function loadDemoPreview(fileName = '分流配置示例_20261230.xlsx', fileSize = 18432) {
-    if (!state.modal) return;
-    state.modal.fileName = fileName;
-    state.modal.fileSize = fileSize;
-    state.modal.rawRows = demoImportRows.map((row) => ({ ...row }));
-    state.modal.loaded = true;
-    renderImportModal();
+    if (!state.importModal) return;
+    state.importModal.fileName = fileName;
+    state.importModal.fileSize = fileSize;
+    state.importModal.rawRows = demoImportRows.map((row) => ({ ...row }));
+    state.importModal.loaded = true;
+    renderOverlay();
     window.requestAnimationFrame(() => {
       const preview = document.getElementById('import-preview-slot');
       if (preview) preview.scrollIntoView({ block: 'nearest' });
@@ -587,24 +996,24 @@
   }
 
   function handleFileSelection(file) {
-    if (!file || !state.modal) return;
+    if (!file || !state.importModal) return;
     loadDemoPreview(file.name, file.size);
   }
 
   function removeImportFile() {
-    if (!state.modal) return;
-    state.modal.fileName = '';
-    state.modal.fileSize = 0;
-    state.modal.rawRows = [];
-    state.modal.loaded = false;
-    renderImportModal();
+    if (!state.importModal) return;
+    state.importModal.fileName = '';
+    state.importModal.fileSize = 0;
+    state.importModal.rawRows = [];
+    state.importModal.loaded = false;
+    renderOverlay();
   }
 
   function updatePlatformError(message, focusField = false) {
-    if (!state.modal) return;
-    state.modal.platformError = message;
+    if (!state.importModal) return;
+    state.importModal.platformError = message;
     const error = document.getElementById('import-platform-error');
-    const field = document.getElementById('import-platform');
+    const field = document.querySelector('input[name="import-platform"]');
     if (error) {
       error.textContent = message;
       error.classList.toggle('is-visible', Boolean(message));
@@ -613,10 +1022,11 @@
   }
 
   function confirmImport() {
-    if (!state.modal) return;
-    const platform = state.modal.platform;
-    if (!platform) {
-      updatePlatformError('请先选择回收平台类型。', true);
+    if (!state.importModal) return;
+    const modal = state.importModal;
+    const platforms = normalizePlatformSelection(modal.platforms);
+    if (!modal.fromEdit && platforms.length === 0) {
+      updatePlatformError('请至少选择 1 个回收平台。', true);
       return;
     }
 
@@ -624,39 +1034,63 @@
     const validRows = analysis.filter((row) => row.status === 'ok');
     const skippedCount = analysis.length - validRows.length;
     if (validRows.length === 0) {
-      updatePlatformError(analysis.length > 0 ? '当前文件没有可导入的新配置。' : '请先上传配置文件。', false);
+      updatePlatformError(analysis.length > 0 ? '当前文件没有可导入的新配置项。' : '请先上传配置文件。', false);
       return;
     }
 
+    const importedCount = validRows.length;
+    const skippedText = skippedCount > 0 ? `，跳过 ${skippedCount} 条重复或异常数据` : '';
+
+    if (modal.fromEdit && state.editModal) {
+      validRows.forEach((row) => {
+        state.itemSequence += 1;
+        state.editModal.items.push({
+          id: `item-${String(state.itemSequence).padStart(3, '0')}`,
+          model: row.model,
+          memory: row.memory,
+          clerkLevel: row.clerkLevel
+        });
+      });
+      state.editModal.validationError = '';
+      state.importModal = null;
+      renderOverlay();
+      showToast(`已向当前配置组导入 ${importedCount} 条配置项${skippedText}`);
+      return;
+    }
+
+    let config = findPlatformConfigByPlatformSet(platforms);
+    if (!config) {
+      state.configSequence += 1;
+      config = {
+        id: `config-${String(state.configSequence).padStart(3, '0')}`,
+        groupId: '待配置',
+        platforms,
+        enabled: false,
+        operator: '运营管理员',
+        updatedAt: '刚刚',
+        items: []
+      };
+      platformConfigs.unshift(config);
+    }
+
     validRows.forEach((row) => {
-      state.sequence += 1;
-      configurations.unshift({
-        id: `cfg-${String(state.sequence).padStart(3, '0')}`,
-        platform,
+      state.itemSequence += 1;
+      config.items.push({
+        id: `item-${String(state.itemSequence).padStart(3, '0')}`,
         model: row.model,
         memory: row.memory,
-        clerkLevel: row.clerkLevel,
-        enabled: true,
-        updatedAt: '刚刚'
+        clerkLevel: row.clerkLevel
       });
     });
+    config.operator = '运营管理员';
+    config.updatedAt = '刚刚';
 
-    state.filters = { platform, status: '', keyword: '' };
+    state.importModal = null;
+    state.filters = { platform: '', status: '', keyword: '' };
     syncFilterForm();
-    closeImportModal();
     renderAll();
-    const skippedText = skippedCount > 0 ? `，跳过 ${skippedCount} 条重复或异常数据` : '';
-    showToast(`已导入 ${validRows.length} 条配置${skippedText}`);
-  }
-
-  function toggleConfiguration(id) {
-    const item = configurations.find((entry) => entry.id === id);
-    if (!item) return;
-    item.enabled = !item.enabled;
-    item.updatedAt = '刚刚';
-    renderSummary();
-    renderTable();
-    showToast(`${item.model} ${item.memory} ${item.clerkLevel} 已${item.enabled ? '启用' : '停用'}`);
+    renderOverlay();
+    showToast(`已向 ${platforms.join('、')} 导入 ${importedCount} 条配置项${skippedText}`);
   }
 
   function downloadTemplate() {
@@ -679,11 +1113,11 @@
   }
 
   function trapModalFocus(event) {
-    if (!state.modal || event.key !== 'Tab') return;
+    if ((!state.importModal && !state.editModal) || event.key !== 'Tab') return;
     const modal = elements.overlayRoot.querySelector('.modal');
     if (!modal) return;
     const focusable = Array.from(
-      modal.querySelectorAll('button:not([disabled]), select, input:not([type="hidden"]), [tabindex="0"]')
+      modal.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([type="hidden"]):not([disabled]), [tabindex="0"]')
     ).filter((element) => element.getClientRects().length > 0);
     if (focusable.length === 0) return;
     const first = focusable[0];
@@ -727,8 +1161,46 @@
       resetFilters();
       return;
     }
-    if (action === 'toggle-config') {
-      toggleConfiguration(actionElement.dataset.id);
+    if (action === 'edit-config') {
+      openEditModal(actionElement.dataset.id);
+      return;
+    }
+    if (action === 'close-edit-modal') {
+      closeEditModal();
+      return;
+    }
+    if (action === 'toggle-edit-status' && state.editModal) {
+      state.editModal.enabled = !state.editModal.enabled;
+      state.editModal.validationError = '';
+      renderOverlay();
+      return;
+    }
+    if (action === 'add-item') {
+      startItemEditor();
+      return;
+    }
+    if (action === 'edit-item') {
+      startItemEditor(actionElement.dataset.id);
+      return;
+    }
+    if (action === 'cancel-item-editor') {
+      cancelItemEditor();
+      return;
+    }
+    if (action === 'remove-item') {
+      removeDraftItem(actionElement.dataset.id);
+      return;
+    }
+    if (action === 'import-edit-items' && state.editModal) {
+      openImportModal(state.editModal.platforms, { fromEdit: true });
+      return;
+    }
+    if (action === 'save-edit-config') {
+      saveEditModal();
+      return;
+    }
+    if (action === 'close-import-modal') {
+      closeImportModal();
       return;
     }
     if (action === 'download-template') {
@@ -736,12 +1208,9 @@
       downloadTemplate();
       return;
     }
-    if (action === 'close-modal') {
-      closeImportModal();
-      return;
-    }
     if (action === 'modal-backdrop' && event.target === actionElement) {
-      closeImportModal();
+      if (state.importModal) closeImportModal();
+      else if (state.editModal) closeEditModal();
       return;
     }
     if (action === 'use-demo-file') {
@@ -763,11 +1232,53 @@
     }
   });
 
+  document.addEventListener('submit', (event) => {
+    if (event.target.id === 'item-editor-form') {
+      event.preventDefault();
+      saveItemEditor();
+    }
+  });
+
+  document.addEventListener('input', (event) => {
+    if (event.target.id === 'edit-group-id' && state.editModal) {
+      state.editModal.groupId = event.target.value;
+      return;
+    }
+    if (!state.editModal || !state.editModal.itemEditor) return;
+    if (event.target.id === 'item-model') state.editModal.itemEditor.model = event.target.value;
+    if (event.target.id === 'item-memory') state.editModal.itemEditor.memory = event.target.value;
+  });
+
   document.addEventListener('change', (event) => {
-    if (event.target.id === 'import-platform' && state.modal) {
-      state.modal.platform = event.target.value;
-      if (state.modal.platform) updatePlatformError('');
-      updateModalPreview();
+    if (event.target.name === 'edit-platform' && state.editModal) {
+      const option = event.target.closest('.platform-check-option');
+      if (option) option.classList.toggle('is-selected', event.target.checked);
+      state.editModal.platforms = normalizePlatformSelection(
+        Array.from(document.querySelectorAll('input[name="edit-platform"]:checked')).map((input) => input.value)
+      );
+      state.editModal.validationError = '';
+      const validation = document.getElementById('edit-validation');
+      if (validation) {
+        validation.textContent = '';
+        validation.classList.remove('is-visible');
+      }
+      updateEditPlatformSummary();
+      return;
+    }
+    if (event.target.name === 'import-platform' && state.importModal) {
+      const option = event.target.closest('.platform-check-option');
+      if (option) option.classList.toggle('is-selected', event.target.checked);
+      state.importModal.platforms = normalizePlatformSelection(
+        Array.from(document.querySelectorAll('input[name="import-platform"]:checked')).map((input) => input.value)
+      );
+      const count = document.getElementById('import-platform-count');
+      if (count) count.textContent = `已选 ${state.importModal.platforms.length} 个`;
+      if (state.importModal.platforms.length > 0) updatePlatformError('');
+      updateImportPreview();
+      return;
+    }
+    if (event.target.id === 'item-clerk-level' && state.editModal && state.editModal.itemEditor) {
+      state.editModal.itemEditor.clerkLevel = event.target.value;
       return;
     }
     if (event.target.id === 'import-file') {
@@ -777,10 +1288,16 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (!state.modal) return;
+    if (!state.importModal && !state.editModal) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeImportModal();
+      if (state.importModal) {
+        closeImportModal();
+      } else if (state.editModal && state.editModal.itemEditor) {
+        cancelItemEditor();
+      } else {
+        closeEditModal();
+      }
       return;
     }
     if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-action="pick-file"]')) {
