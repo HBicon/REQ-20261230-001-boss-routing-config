@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="description"
+      content="BOSS 后台分流配置菜单交互原型：选择回收平台类型，按机型、内存与店员等级导入配置，并管理启用状态。"
+    />
+    <title>分流配置｜闪回 BOSS</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./assets/app.css" />
+    <link rel="stylesheet" href="./assets/admin-shell.css" />
+  </head>
+  <body class="admin-body">
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+    <div class="admin-shell" id="admin-shell" data-storage-key="boss-routing-config-shell-collapsed">
+      <aside class="admin-sider" id="admin-sider" aria-label="后台菜单">
+        <div class="admin-sider-brand">
+          <a class="admin-brand" href="#routing-config" aria-label="闪回 BOSS 配置中心">
+            <span class="admin-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 5h16l-6.2 7.1v5.3l-3.6 1.6v-6.9L4 5Z" />
+              </svg>
+            </span>
+            <span class="admin-brand-text">
+              <strong>闪回 BOSS</strong>
+              <small>OPERATION CONSOLE</small>
+            </span>
+          </a>
+          <button class="admin-sider-close" id="admin-sider-close" type="button" aria-label="关闭菜单">×</button>
+        </div>
+
+        <nav class="admin-menu" aria-label="主导航">
+          <div class="admin-menu-group" aria-labelledby="menu-group-config">
+            <div class="admin-menu-group-title" id="menu-group-config">配置</div>
+            <a
+              class="admin-menu-item nav-item is-active"
+              href="#routing-config"
+              data-nav="routing-config"
+              aria-current="page"
+              title="分流配置"
+            >
+              <span class="admin-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 6h7M4 12h12M4 18h5" />
+                  <circle cx="15" cy="6" r="2" />
+                  <circle cx="19" cy="12" r="2" />
+                  <circle cx="12" cy="18" r="2" />
+                </svg>
+              </span>
+              <span class="admin-menu-label">分流配置</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="admin-sider-footer">
+          <div class="admin-sider-status"><span>原型版本</span><strong>v1.0</strong></div>
+          <div class="admin-sider-status"><span>运行状态</span><strong><i aria-hidden="true"></i>静态演示</strong></div>
+        </div>
+      </aside>
+
+      <div class="admin-main">
+        <header class="admin-header">
+          <div class="admin-header-left">
+            <button
+              class="admin-sidebar-trigger"
+              id="admin-sidebar-trigger"
+              type="button"
+              aria-controls="admin-sider"
+              aria-expanded="true"
+              aria-label="收起菜单"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div class="admin-header-title" id="admin-header-title">分流配置</div>
+            <span class="admin-header-divider" aria-hidden="true"></span>
+            <span class="admin-env"><i aria-hidden="true"></i><span>演示环境</span></span>
+          </div>
+          <div class="admin-header-right">
+            <span class="admin-demo-badge">脱敏演示</span>
+            <div class="admin-user" aria-label="当前用户：运营管理员">
+              <span class="admin-avatar" aria-hidden="true">运</span>
+              <span class="admin-user-name">运营管理员</span>
+            </div>
+          </div>
+        </header>
+
+        <main class="workspace admin-workspace" id="main-content">
+          <div class="context-line">
+            <div class="breadcrumb" aria-label="面包屑">
+              <span>闪回 BOSS</span><b>配置</b><span>分流配置</span>
+            </div>
+          </div>
+
+          <div class="page-head routing-page-head">
+            <div>
+              <h1>分流配置</h1>
+              <p>选择回收平台类型，按机型、内存与店员等级维护分流通路；导入后的每条配置可独立启用或停用。</p>
+            </div>
+            <div class="page-head-actions">
+              <button class="button routing-secondary-button" type="button" data-action="download-template">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M5 20h14" />
+                </svg>
+                下载模板
+              </button>
+              <button class="button button-primary routing-primary-button" type="button" data-action="open-import">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5M5 20h14" />
+                </svg>
+                导入数据
+              </button>
+            </div>
+          </div>
+
+          <section class="summary-grid" id="summary-grid" aria-label="分流配置概览"></section>
+
+          <div class="routing-note">
+            <span class="routing-note-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 10v6M12 7.2v.2" />
+              </svg>
+            </span>
+            <span>同一回收平台类型下，「机型 + 内存 + 店员等级」作为一条唯一配置。启用后参与分流；停用后保留配置但不生效。</span>
+          </div>
+
+          <section class="card filter-card" aria-labelledby="filter-title">
+            <div class="card-head card-head--compact">
+              <div>
+                <h2 id="filter-title">筛选条件</h2>
+                <p>按平台类型、启用状态或设备与店员组合快速定位配置。</p>
+              </div>
+            </div>
+            <form class="routing-filter" id="routing-filter">
+              <div class="filter-field">
+                <label for="filter-platform">回收平台类型</label>
+                <div class="select-wrap">
+                  <select id="filter-platform" name="platform">
+                    <option value="">全部平台</option>
+                    <option value="闪回买家">闪回买家</option>
+                    <option value="独立回收商">独立回收商</option>
+                    <option value="荣耀竞价平台">荣耀竞价平台</option>
+                  </select>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m7 9 5 5 5-5" />
+                  </svg>
+                </div>
+              </div>
+              <div class="filter-field">
+                <label for="filter-status">启用状态</label>
+                <div class="select-wrap">
+                  <select id="filter-status" name="status">
+                    <option value="">全部状态</option>
+                    <option value="enabled">已启用</option>
+                    <option value="disabled">未启用</option>
+                  </select>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m7 9 5 5 5-5" />
+                  </svg>
+                </div>
+              </div>
+              <div class="filter-field filter-field--search">
+                <label for="filter-keyword">设备与店员</label>
+                <input
+                  id="filter-keyword"
+                  name="keyword"
+                  type="search"
+                  placeholder="搜索机型、内存或店员等级"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="filter-actions">
+                <button class="button button-primary routing-primary-button" type="submit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4 4" />
+                  </svg>
+                  查询
+                </button>
+                <button class="button routing-secondary-button" type="button" data-action="reset-filters">重置</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card table-card" aria-labelledby="config-list-title">
+            <div class="card-head table-card-head">
+              <div>
+                <h2 id="config-list-title">分流配置列表</h2>
+                <p id="result-summary">共 0 条配置</p>
+              </div>
+              <div class="table-head-meta">
+                <span class="live-indicator"><i aria-hidden="true"></i>启用状态实时生效</span>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table routing-table">
+                <thead>
+                  <tr>
+                    <th>回收平台类型</th>
+                    <th>机型</th>
+                    <th>内存</th>
+                    <th>店员等级</th>
+                    <th>启用状态</th>
+                    <th>最近更新</th>
+                  </tr>
+                </thead>
+                <tbody id="config-tbody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span id="table-count">共 0 条</span>
+              <div class="pagination-demo" aria-label="分页示意">
+                <button type="button" disabled aria-label="上一页">‹</button>
+                <span class="is-current" aria-current="page">1</span>
+                <button type="button" disabled aria-label="下一页">›</button>
+                <span class="page-size">10 条 / 页</span>
+              </div>
+            </div>
+          </section>
+
+          <footer class="workspace-footer">
+            <span>闪回 BOSS · 分流配置交互原型</span>
+            <span>当前仅展示合成脱敏数据，不连接真实业务系统</span>
+          </footer>
+        </main>
+      </div>
+
+      <button class="admin-mask" id="admin-mask" type="button" aria-label="关闭菜单"></button>
+    </div>
+
+    <div id="overlay-root"></div>
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="./assets/admin-shell.js"></script>
+    <script src="./assets/app.js"></script>
+  </body>
+</html>
