@@ -562,10 +562,8 @@
   }
 
   function focusFirstModalControl(selector) {
-    window.requestAnimationFrame(() => {
-      const target = selector ? document.querySelector(selector) : elements.overlayRoot.querySelector('.modal-close');
-      if (target) target.focus();
-    });
+    const target = selector ? document.querySelector(selector) : elements.overlayRoot.querySelector('.modal-close');
+    if (target) target.focus();
   }
 
   function renderOverlay() {
