@@ -43,7 +43,7 @@
       id: 'config-002',
       bidRule: 'one_price',
       groupId: '26',
-      platforms: ['独立回收商', '荣耀竞价平台'],
+      platforms: ['荣耀竞价平台'],
       enabled: true,
       startAt: '2026-12-29T00:00',
       endAt: '',
@@ -177,6 +177,18 @@
 
   function platformSetKey(platforms) {
     return normalizePlatformSelection(platforms).map(normalize).sort().join('|');
+  }
+
+  function conflictingEnabledPlatforms(platforms, excludeConfigId = '') {
+    const selected = new Set(normalizePlatformSelection(platforms).map(normalize));
+    const conflicts = new Set();
+    platformConfigs.forEach((config) => {
+      if (!config.enabled || config.id === excludeConfigId) return;
+      normalizePlatformSelection(config.platforms).forEach((platform) => {
+        if (selected.has(normalize(platform))) conflicts.add(platform);
+      });
+    });
+    return platformOptions.filter((platform) => conflicts.has(normalize(platform)));
   }
 
   function renderPlatformTags(platforms) {
@@ -668,6 +680,15 @@
     if (state.editModal.platforms.length === 0) {
       return '请至少选择 1 个回收平台。';
     }
+    if (state.editModal.enabled) {
+      const conflicts = conflictingEnabledPlatforms(
+        state.editModal.platforms,
+        state.editModal.isNew ? '' : state.editModal.configId
+      );
+      if (conflicts.length > 0) {
+        return `回收平台「${conflicts.join('、')}」已存在于其他已启用配置，请先停用原配置或取消选择该平台。`;
+      }
+    }
     if (!state.editModal.startAt) {
       return '请配置开始时间。';
     }
@@ -1071,7 +1092,7 @@
                   >
                     ${buildPlatformOptions(platforms, 'edit-platform')}
                   </div>
-                  <p class="field-help" id="edit-platform-help">可同时选择多个回收平台；选项统一读取系统参数 <code>${escapeHtml(PLATFORM_PARAM_CODE)}</code>，本页不手工新增平台。同一配置组下的平台共用下方配置项和启用状态。</p>
+                  <p class="field-help" id="edit-platform-help">可同时选择多个回收平台；选项统一读取系统参数 <code>${escapeHtml(PLATFORM_PARAM_CODE)}</code>，本页不手工新增平台。同一回收平台同一时间仅可存在于一条已启用配置。</p>
                 </div>
               </div>
             </div>
