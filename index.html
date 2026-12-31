@@ -10,8 +10,8 @@
     />
     <title>分流配置｜闪回 BOSS</title>
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./assets/app.css?v=20261231.2" />
-    <link rel="stylesheet" href="./assets/admin-shell.css?v=20261231.2" />
+    <link rel="stylesheet" href="./assets/app.css?v=20261231.3" />
+    <link rel="stylesheet" href="./assets/admin-shell.css?v=20261231.3" />
   </head>
   <body class="admin-body">
     <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -57,7 +57,7 @@
         </nav>
 
         <div class="admin-sider-footer">
-          <div class="admin-sider-status"><span>原型版本</span><strong>v1.12</strong></div>
+          <div class="admin-sider-status"><span>原型版本</span><strong>v1.13</strong></div>
           <div class="admin-sider-status"><span>运行状态</span><strong><i aria-hidden="true"></i>静态演示</strong></div>
         </div>
       </aside>
@@ -144,7 +144,7 @@
                 <path d="M12 10v6M12 7.2v.2" />
               </svg>
             </span>
-            <span>回收平台候选项统一读取系统参数 <code>THIRD_RECYCLE_PLATFORM</code>，本页不手工新增平台。每行代表一条分流配置，可同时关联多个回收平台。「出价规则」为必选项，可选择一口价或审单价；选择一口价时再维护一口价配置组ID，该字段为选填项，取自「竞价平台保价渠道配置」菜单的配置ID。每个配置组可设置执行开始时间与结束时间；开始时间必填，未配置结束时间则长期执行。</span>
+            <span>回收平台候选项统一读取系统参数 <code>THIRD_RECYCLE_PLATFORM</code>，本页不手工新增平台。每行代表一条分流配置，可同时关联多个回收平台。「出价规则」固定为一口价，一口价配置组ID为选填项，取自「竞价平台保价渠道配置」菜单的配置ID；规则未命中时按 AI 审核报告中的审单价格出价。每个配置组可设置执行开始时间与结束时间；开始时间必填，未配置结束时间则长期执行。</span>
           </div>
 
           <section class="card filter-card" aria-labelledby="filter-title">
@@ -253,7 +253,7 @@
     <div id="overlay-root"></div>
     <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-    <script src="./assets/admin-shell.js?v=20261231.2"></script>
-    <script src="./assets/app.js?v=20261231.2"></script>
+    <script src="./assets/admin-shell.js?v=20261231.3"></script>
+    <script src="./assets/app.js?v=20261231.3"></script>
   </body>
 </html>

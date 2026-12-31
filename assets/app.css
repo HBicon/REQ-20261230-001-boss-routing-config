@@ -794,19 +794,6 @@ svg {
   border-color: #b7ddd5;
 }
 
-.bid-rule-tag--review-price {
-  color: #59497d;
-  background: #f5f2fb;
-  border-color: #e2daf1;
-}
-
-.bid-rule-tag.is-muted {
-  color: #8f959e;
-  background: #fafbfc;
-  border-color: #e7e9ec;
-  font-weight: 500;
-}
-
 .group-id-tag {
   display: inline-flex;
   align-items: center;
@@ -1166,68 +1153,22 @@ svg {
   line-height: 1.5;
 }
 
-.bid-rule-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.bid-rule-option {
-  position: relative;
-  min-width: 0;
+.bid-rule-fixed {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 10px 11px;
   color: #465368;
   background: #fff;
   border: 1px solid #d6dce4;
   border-radius: 6px;
-  cursor: pointer;
-  transition: color 140ms ease, background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  flex-wrap: wrap;
 }
 
-.bid-rule-option:hover {
-  color: #1f2329;
-  background: #f8fafc;
-  border-color: #aeb8c4;
-}
-
-.bid-rule-option.is-selected {
-  color: #245d57;
-  background: #f1f9f7;
-  border-color: #8fc6bc;
-  box-shadow: inset 0 0 0 1px rgba(15, 118, 110, 0.08);
-}
-
-.bid-rule-option input {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
-  margin: 0;
-  accent-color: #0f766e;
-}
-
-.bid-rule-option span {
-  min-width: 0;
-}
-
-.bid-rule-option strong,
-.bid-rule-option small {
-  display: block;
-}
-
-.bid-rule-option strong {
-  color: inherit;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.bid-rule-option small {
-  margin-top: 2px;
+.bid-rule-fixed small {
   color: #8f959e;
   font-size: 10px;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .edit-one-price-config {
@@ -2288,10 +2229,6 @@ svg {
 
   .platform-check-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .bid-rule-grid {
-    grid-template-columns: 1fr;
   }
 
   .edit-items-head {
