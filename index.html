@@ -57,7 +57,7 @@
         </nav>
 
         <div class="admin-sider-footer">
-          <div class="admin-sider-status"><span>原型版本</span><strong>v1.10</strong></div>
+          <div class="admin-sider-status"><span>原型版本</span><strong>v1.11</strong></div>
           <div class="admin-sider-status"><span>运行状态</span><strong><i aria-hidden="true"></i>静态演示</strong></div>
         </div>
       </aside>
@@ -111,16 +111,22 @@
           <div class="page-head routing-page-head">
             <div>
               <h1>分流配置</h1>
-              <p>一条配置可关联多个回收平台，设置执行时间，按机型、内存与店员等级（可多选）导入数据；每行一条配置，点击编辑维护平台、执行时间、配置项和启用状态。</p>
+              <p>一条配置可关联多个回收平台，设置执行时间，按机型、内存与店员等级（可多选）导入数据；点击「新增配置」创建，或点击行内「编辑」维护平台、执行时间、配置项和启用状态。</p>
             </div>
             <div class="page-head-actions">
+              <button class="button button-primary routing-primary-button" type="button" data-action="open-create-config">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                新增配置
+              </button>
               <button class="button routing-secondary-button" type="button" data-action="download-template">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M5 20h14" />
                 </svg>
                 下载模板
               </button>
-              <button class="button button-primary routing-primary-button" type="button" data-action="open-import">
+              <button class="button routing-secondary-button" type="button" data-action="open-import">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 16V4M7.5 8.5 12 4l4.5 4.5M5 20h14" />
                 </svg>

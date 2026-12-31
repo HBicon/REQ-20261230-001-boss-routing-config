@@ -589,6 +589,7 @@
     rememberFocus();
     state.editModal = {
       configId: config.id,
+      isNew: false,
       bidRule: normalizeBidRule(config.bidRule),
       groupId: findPriceChannelConfig(config.groupId) ? String(config.groupId) : '',
       platforms: normalizePlatformSelection(config.platforms),
@@ -607,6 +608,26 @@
     state.importModal = null;
     renderOverlay();
     focusFirstModalControl('.edit-modal .modal-close');
+  }
+
+  function openCreateModal() {
+    rememberFocus();
+    state.editModal = {
+      configId: '',
+      isNew: true,
+      bidRule: '',
+      groupId: '',
+      platforms: [],
+      enabled: false,
+      startAt: '',
+      endAt: '',
+      items: [],
+      itemEditor: null,
+      validationError: ''
+    };
+    state.importModal = null;
+    renderOverlay();
+    focusFirstModalControl('.edit-modal input[name="edit-platform"]');
   }
 
   function closeEditModal(options = {}) {
@@ -781,7 +802,24 @@
       renderOverlay();
       return;
     }
-    const config = findPlatformConfig(state.editModal.configId);
+    const isNew = Boolean(state.editModal.isNew);
+    let config = isNew ? null : findPlatformConfig(state.editModal.configId);
+    if (isNew) {
+      state.configSequence += 1;
+      config = {
+        id: `config-${String(state.configSequence).padStart(3, '0')}`,
+        bidRule: '',
+        groupId: '',
+        platforms: [],
+        enabled: false,
+        startAt: '',
+        endAt: '',
+        operator: '运营管理员',
+        updatedAt: '刚刚',
+        items: []
+      };
+      platformConfigs.unshift(config);
+    }
     if (!config) return;
     config.bidRule = bidRule;
     config.groupId = groupId;
@@ -803,8 +841,12 @@
       ? `执行时间为 ${executionWindowText(config.startAt, config.endAt)}`
       : '未配置结束时间，长期执行';
     closeEditModal();
+    if (isNew) {
+      state.filters = { platform: '', status: '', keyword: '' };
+      syncFilterForm();
+    }
     renderAll();
-    showToast(`配置组已保存，出价规则为${bidRuleLabel(bidRule)}，${executionText}，关联 ${platformCount} 个平台，当前${stateText}`);
+    showToast(`配置组已${isNew ? '新增' : '保存'}，出价规则为${bidRuleLabel(bidRule)}，${executionText}，关联 ${platformCount} 个平台，当前${stateText}`);
   }
 
   function updateEditPlatformSummary() {
@@ -976,8 +1018,7 @@
 
   function buildEditModalMarkup() {
     if (!state.editModal) return '';
-    const config = findPlatformConfig(state.editModal.configId);
-    if (!config) return '';
+    const isNew = Boolean(state.editModal.isNew);
     const modelCount = distinctModelCount(state.editModal.items);
     const platforms = normalizePlatformSelection(state.editModal.platforms);
     const bidRule = normalizeBidRule(state.editModal.bidRule);
@@ -992,10 +1033,10 @@
         <section class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
           <header class="modal-head">
             <div>
-              <h2 id="edit-modal-title">编辑分流配置</h2>
-              <p>一条配置可关联多个回收平台，设置出价规则，并共用同一组「机型 + 内存 + 店员等级（可多选）」配置项。</p>
+              <h2 id="edit-modal-title">${isNew ? '新增分流配置' : '编辑分流配置'}</h2>
+              <p>${isNew ? '选择回收平台与必选出价规则，配置执行时间，并按需添加或导入配置项后保存。' : '一条配置可关联多个回收平台，设置出价规则，并共用同一组「机型 + 内存 + 店员等级（可多选）」配置项。'}</p>
             </div>
-            <button class="modal-close" type="button" aria-label="关闭编辑弹窗" data-action="close-edit-modal">×</button>
+            <button class="modal-close" type="button" aria-label="${isNew ? '关闭新增弹窗' : '关闭编辑弹窗'}" data-action="close-edit-modal">×</button>
           </header>
 
           <div class="modal-body">
@@ -1119,7 +1160,7 @@
           </div>
 
           <footer class="modal-foot">
-            <span class="modal-foot-note">保存后更新操作人为「运营管理员」及操作时间；平台、出价规则、执行时间、状态与配置项一起生效。</span>
+            <span class="modal-foot-note">${isNew ? '保存后新增一条分流配置，并更新操作人与操作时间；平台、出价规则、执行时间、状态与配置项一起生效。' : '保存后更新操作人为「运营管理员」及操作时间；平台、出价规则、执行时间、状态与配置项一起生效。'}</span>
             <div class="modal-foot-actions">
               <button class="button routing-secondary-button" type="button" data-action="close-edit-modal">取消</button>
               <button class="button routing-primary-button" type="button" data-action="save-edit-config">保存配置</button>
@@ -1606,6 +1647,10 @@
     }
     if (action === 'reset-filters') {
       resetFilters();
+      return;
+    }
+    if (action === 'open-create-config') {
+      openCreateModal();
       return;
     }
     if (action === 'edit-config') {
